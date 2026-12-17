@@ -1,21 +1,29 @@
-# Project name
+# Campus Event Office
 
-_One sentence: what the application does and for whom. For example: "A web application that lets students of a college library reserve books and lets librarians manage loans."_
+A web application that lets student clubs at a college request a venue and a time for an event, routes each request to the people who must approve it, and keeps the campus calendar free of double bookings.
 
-**Live application:** _the HTTPS address, once deployed in phase 5_ · **Demo video:** _the link, in phase 6_
+**Live application:** not deployed yet (phase 5) · **Demo video:** not recorded yet (phase 6)
 
 > This repository was created from the Srileo internship Full-Stack template. It is the intern's own
 > work for a fictional client; rewrite this README as the project grows, and keep this note.
 
 ## What it does
 
-_Three to five bullet points in the client's language: who uses it and what they can do. Add one screenshot of the main screen once it exists (store images in `docs/images/`)._
+What the client has asked for so far, before the requirement interviews in phase 1:
+
+- Club secretaries request a venue and a time online instead of walking a paper form around campus.
+- The right people approve each request and everyone can see where it is waiting. Who must approve,
+  and in what order, is not settled yet: the heads of department and the events office disagree, and
+  the client will decide in the requirement interviews.
+- The system refuses two events in the same venue at the same time.
+- Students and staff see approved events on a calendar.
+
+A screenshot follows once the first screen exists.
 
 ## Tech stack
 
 TypeScript, React with Next.js (App Router), Node.js 22, PostgreSQL, Vitest, Playwright, ESLint,
-Prettier, GitHub Actions and Docker. _Add the libraries you introduce, such as the authentication
-library and the validation library, with a link to the decision record for each._
+Prettier, GitHub Actions and Docker. No libraries have been added to the template yet; each one I add will link to its decision record.
 
 ## How to run
 
@@ -77,9 +85,9 @@ docker run --rm -p 3000:3000 --env-file .env project
 
 ## Architecture
 
-_Two or three sentences on the main parts and how a request flows through them, then the container
-diagram from `docs/02-design/architecture.md` (copy the Mermaid block) and links to the key decision
-records._
+Not written yet. In phase 2 (design) this section will summarise
+[docs/02-design/architecture.md](docs/02-design/architecture.md), with its container diagram and
+links to the decision records.
 
 ## Documentation
 
@@ -136,8 +144,22 @@ the guidance with your own content and keep the `##` headings exactly as they ar
 
 ## Author
 
-_Your name, your degree, college and year, the internship track, and where to reach you
-professionally (GitHub profile, LinkedIn). No phone number or home address._
+**Test Student (QA)** · B.Tech Computer Science, final year (graduating 2027) · Srileo Internship
+Program, Full-Stack Web Engineering track. GitHub: this repository's account. This is a QA test
+account used to check the internship portal, not a real participant.
+
+**Experience before the program.** Two semester projects in Java and one small React site for a
+college club; I have used Git on my own, but never through pull requests and reviews in a team.
+
+**Goals for this program, and where they will show:**
+
+1. Turn a vague client brief into requirements someone can test: the interview notes and the SRS in
+   `docs/01-requirements/`, with every story traced to tests in `docs/02-design/traceability.md`.
+2. Build an approval workflow with real rules (order of approvers, re-approval after a change, no
+   double bookings) as a tested API: the code in `src/` and the integration tests in
+   `tests/integration/`.
+3. Ship and run it like production: a deployed application whose `/health` reports the commit, and
+   the runbook and incident review in `docs/05-operations/`.
 
 ## Licence
 

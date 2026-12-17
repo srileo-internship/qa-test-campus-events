@@ -13,3 +13,6 @@ under a new version heading with the date.
 
 - Project created from the Srileo internship Full-Stack template: Next.js application with a
   `/health` endpoint, unit, integration and end-to-end test setup, pipeline and document stubs.
+- Repository linked to the internship portal with its identity token, and the environment check
+  recorded with set-up notes (#2).
+- Project description, author profile and first questions on the client brief (#3).
