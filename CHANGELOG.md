@@ -11,6 +11,7 @@ under a new version heading with the date.
 
 ### Added
 
+- Test plan (50 cases traced to requirements), test report, security checklist, acceptance sign-off, accessibility and performance report with Lighthouse reports, and the coverage summary (G5, #73).
 - Project created from the Srileo internship Full-Stack template: Next.js application with a
   `/health` endpoint, unit, integration and end-to-end test setup, pipeline and document stubs.
 - Repository linked to the internship portal with its identity token, and the environment check
