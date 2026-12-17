@@ -262,7 +262,7 @@ export function sqlApprovalRepository(pool: Pool): ApprovalRepository {
 
 export function sqlSeriesRepository(pool: Pool): SeriesRepository {
   return {
-    venueExists: (venueId) => sqlRequestRepository(pool).venueExists(venueId),
+    venueSeats: (venueId) => sqlSubmissionRepository(pool).venueSeats(venueId),
 
     async slotTaken(venueId, eventDate, startsAt, endsAt) {
       // The same range the submission stores (ADR-0004), compared with the active requests' slots.

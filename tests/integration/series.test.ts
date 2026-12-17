@@ -71,6 +71,8 @@ describe.skipIf(!process.env.DATABASE_URL)("weekly series against PostgreSQL (CR
     const before = (await getPool().query("select count(*)::int as n from event_series")).rows[0].n;
     expect((await series("create", { request: base(0, "2027-06-01"), weeks: 2 })).status).toBe(409);
     expect((await getPool().query("select count(*)::int as n from event_series")).rows[0].n).toBe(before);
+    const drafts = await getPool().query("select count(*)::int as n from event_request where club_id = $1 and event_date in ('2027-06-01', '2027-06-08')", [clubs[0]]);
+    expect(drafts.rows[0].n).toBe(0);
   });
 
   it("refuses a week number without a series, in the database", async () => {

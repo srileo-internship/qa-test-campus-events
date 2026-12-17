@@ -61,8 +61,12 @@ Ms Raghavan asked (change request session, 17 Dec 2026, issue #42): a club can a
 
 - REQ-022, the estate office's next-day list (5 h), as the client chose (C6).
 - REQ-001, sign-in (8 h), moves to sprint 3 again. Until it lands, the API stays closed (401) and acceptance is shown through the tested API. This is the biggest cost of the change, and the client agreed the series is more important before the fest.
-- Approving a series (3 h) and submitting all its weeks at once move to sprint 3 (#47): sprint 2 delivers the preview and the creation of a series, each week as an ordinary draft that can already be submitted and approved on its own.
+- Approving a series (3 h) is shared with REQ-006 rather than added as a separate story.
 
 ## Client's answer
 
 Ms Raghavan agreed to the order (series and clash checks first, next-day list later) in the change request session (C6). The impact, including the sign-in delay, is to be confirmed with her at the acceptance session.
+
+## Proposed after the client's answer (not yet agreed)
+
+While building the first slice (#49), I propose to deliver CR-001 in two slices: in sprint 2, the preview and the creation of a series, each week an ordinary draft that can already be submitted and approved on its own; in sprint 3, submitting all weeks at once and one set of approvals for the series (#47). This changes the plan the client answered above, so it is a proposal: I will put it to Ms Raghavan at the acceptance session and record her answer here. Until she agrees, the agreed impact above stands.

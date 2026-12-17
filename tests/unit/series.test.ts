@@ -15,7 +15,7 @@ const base = {
 
 function fakeRepo(takenDates: string[] = []): SeriesRepository {
   return {
-    venueExists: vi.fn(async () => true),
+    venueSeats: vi.fn(async () => 120),
     slotTaken: vi.fn(async (_venue, date) => takenDates.includes(date)),
     createSeries: vi.fn(async (_caller: Caller, input, weeks: { week: number; eventDate: string }[]) =>
       weeks.map(({ eventDate }, i: number) => ({ ...input, eventDate, id: `r-${i}`, state: "draft" }) as EventRequest),
@@ -62,6 +62,25 @@ describe("previewing a series (REQ-029)", () => {
     });
   });
 
+  it.each([
+    [[0], "Week numbers start at 1."],
+    [[9], "Week numbers go up to 8."],
+    [[1, 2, 3, 4, 5, 6, 7, 8, 1], "Skip at most 8 weeks."],
+    [[4], "Week 4 is not in a 3-week series."],
+  ])("refuses skipWeeks %j with the message on skipWeeks", async (skipWeeks, message) => {
+    await expect(previewSeries(organiser, { request: base, weeks: 3, skipWeeks }, fakeRepo(), TODAY)).rejects.toMatchObject({ status: 400, fields: { skipWeeks: message } });
+  });
+
+  it("refuses a series without its request, on the request field", async () => {
+    await expect(previewSeries(organiser, { weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({ fields: { request: "Send the event's details as the request." } });
+  });
+
+  it("refuses more people than the venue seats, once for the series", async () => {
+    await expect(previewSeries(organiser, { request: { ...base, attendance: 121 }, weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({
+      fields: { "request.attendance": "This venue seats 120; expected attendance cannot be higher." },
+    });
+  });
+
   it("refuses another club's series and a role that is not an organiser", async () => {
     await expect(previewSeries({ ...organiser, clubId: "other-club" }, { request: base, weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({ status: 403 });
     await expect(previewSeries({ userId: "s", role: "security" }, { request: base, weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({ status: 403 });
@@ -81,6 +100,15 @@ describe("creating a series (REQ-029)", () => {
     await expect(createSeries(organiser, { request: base, weeks: 3 }, repo, TODAY)).rejects.toMatchObject({
       status: 409,
       fields: { skipWeeks: "Skip week 2 (2027-01-19, taken), or change the time or venue." },
+    });
+    expect(repo.createSeries).not.toHaveBeenCalled();
+  });
+
+  it("refuses to save a series whose first kept week is inside the 14-day notice for guests", async () => {
+    const repo = fakeRepo();
+    await expect(createSeries(organiser, { request: { ...base, eventDate: "2027-01-12", outsideGuests: 2 }, weeks: 2 }, repo, TODAY)).rejects.toMatchObject({
+      status: 409,
+      fields: { skipWeeks: "Skip week 1 (2027-01-12, too late), or change the time or venue." },
     });
     expect(repo.createSeries).not.toHaveBeenCalled();
   });

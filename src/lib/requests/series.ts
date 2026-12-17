@@ -15,13 +15,18 @@ const DAY_MS = 86_400_000;
 
 export const seriesInputSchema = z
   .object({
-    request: z.unknown(),
+    request: z.record(z.string(), z.unknown(), { error: "Send the event's details as the request." }),
     weeks: z
       .number({ error: `Choose how many weeks, from ${SERIES_WEEKS_MIN} to ${SERIES_WEEKS_MAX}.` })
       .int(`Choose how many weeks, from ${SERIES_WEEKS_MIN} to ${SERIES_WEEKS_MAX}.`)
       .min(SERIES_WEEKS_MIN, `A series has at least ${SERIES_WEEKS_MIN} weeks.`)
       .max(SERIES_WEEKS_MAX, `A series has at most ${SERIES_WEEKS_MAX} weeks.`),
-    skipWeeks: z.array(z.number().int().min(1).max(SERIES_WEEKS_MAX), { error: "List the weeks to skip by number." }).max(SERIES_WEEKS_MAX).default([]),
+    skipWeeks: z
+      .array(z.number({ error: "List the weeks to skip by number." }).int("List the weeks to skip by number.").min(1, "Week numbers start at 1.").max(SERIES_WEEKS_MAX, `Week numbers go up to ${SERIES_WEEKS_MAX}.`), {
+        error: "List the weeks to skip by number.",
+      })
+      .max(SERIES_WEEKS_MAX, `Skip at most ${SERIES_WEEKS_MAX} weeks.`)
+      .default([]),
   })
   .strict();
 
@@ -29,9 +34,10 @@ export type WeekStatus = "free" | "taken" | "too_late";
 export interface PreviewWeek { week: number; eventDate: string; status: WeekStatus; skipped: boolean }
 
 export interface SeriesRepository {
-  venueExists(venueId: string): Promise<boolean>;
   /** True when an active request already holds the venue at an overlapping time, gap included. */
   slotTaken(venueId: string, eventDate: string, startsAt: string, endsAt: string): Promise<boolean>;
+  /** The venue's seats, or null when the venue does not exist. */
+  venueSeats(venueId: string): Promise<number | null>;
   createSeries(caller: Caller, base: RequestInput, weeks: { week: number; eventDate: string }[], weeksTotal: number): Promise<EventRequest[]>;
 }
 
@@ -41,8 +47,13 @@ export function weeklyDates(firstDate: string, weeks: number): string[] {
   return Array.from({ length: weeks }, (_, index) => new Date(start + index * 7 * DAY_MS).toISOString().slice(0, 10));
 }
 
-function parse(caller: Caller, raw: unknown) {
+function authorise(caller: Caller): string {
   if (caller.role !== "organiser" || !caller.clubId) throw new RequestError(403, "Only a club's organiser can book a series.");
+  return caller.clubId;
+}
+
+/** Validate a series body: the series fields, then the request fields under "request.". */
+function parseSeriesInput(clubId: string, raw: unknown) {
   const outer = seriesInputSchema.safeParse(raw);
   if (!outer.success) {
     const fields: FieldErrors = Object.create(null) as FieldErrors;
@@ -61,20 +72,27 @@ function parse(caller: Caller, raw: unknown) {
     }
     throw new RequestError(400, "Some fields need attention.", fields);
   }
-  if (base.data.clubId !== caller.clubId) throw new RequestError(403, "You can book only for your own club.", { "request.clubId": "Choose your own club." });
-  const skip = new Set(outer.data.skipWeeks.filter((week) => week <= outer.data.weeks));
+  if (base.data.clubId !== clubId) throw new RequestError(403, "You can book only for your own club.", { "request.clubId": "Choose your own club." });
+  const beyond = outer.data.skipWeeks.find((week) => week > outer.data.weeks);
+  if (beyond !== undefined) throw new RequestError(400, "Some fields need attention.", { skipWeeks: `Week ${beyond} is not in a ${outer.data.weeks}-week series.` });
+  const skip = new Set(outer.data.skipWeeks);
   if (skip.size >= outer.data.weeks) throw new RequestError(400, "Some fields need attention.", { skipWeeks: "Keep at least one week." });
   return { base: base.data, weeks: outer.data.weeks, skip };
 }
 
-type ParsedSeries = ReturnType<typeof parse>;
+type ParsedSeries = ReturnType<typeof parseSeriesInput>;
 
 export async function previewSeries(caller: Caller, raw: unknown, repo: SeriesRepository, today: string): Promise<PreviewWeek[]> {
-  return previewParsed(parse(caller, raw), repo, today);
+  return previewParsed(parseSeriesInput(authorise(caller), raw), repo, today);
 }
 
 async function previewParsed({ base, weeks, skip }: ParsedSeries, repo: SeriesRepository, today: string): Promise<PreviewWeek[]> {
-  if (!(await repo.venueExists(base.venueId))) throw new RequestError(400, "Some fields need attention.", { "request.venueId": "Choose a venue from the list." });
+  // The checks every week shares, as for a single request: the venue exists and seats the audience.
+  const seats = await repo.venueSeats(base.venueId);
+  if (seats === null) throw new RequestError(400, "Some fields need attention.", { "request.venueId": "Choose a venue from the list." });
+  if (base.attendance > seats) {
+    throw new RequestError(400, "Some fields need attention.", { "request.attendance": `This venue seats ${seats}; expected attendance cannot be higher.` });
+  }
   return Promise.all(
     weeklyDates(base.eventDate, weeks).map(async (eventDate, index) => {
       const status: WeekStatus = noticeProblem(eventDate, base.outsideGuests, today)
@@ -88,12 +106,12 @@ async function previewParsed({ base, weeks, skip }: ParsedSeries, repo: SeriesRe
 }
 
 /**
- * Create the weeks not skipped as drafts of one series. Every kept week must be free and on time now;
- * otherwise nothing is saved and the answer names the weeks to skip. The weeks hold their venue only
- * when they are submitted, like any request.
+ * Create the weeks not skipped as drafts of one series. Every kept week must be free and on time at the
+ * time of creation; otherwise nothing is saved and the answer names the weeks to skip. The weeks hold
+ * their venue only when they are submitted, like any request, so the exclusion constraint decides then.
  */
 export async function createSeries(caller: Caller, raw: unknown, repo: SeriesRepository, today: string): Promise<EventRequest[]> {
-  const parsed = parse(caller, raw);
+  const parsed = parseSeriesInput(authorise(caller), raw);
   const preview = await previewParsed(parsed, repo, today);
   const blocked = preview.filter((week) => !week.skipped && week.status !== "free");
   if (blocked.length) {
