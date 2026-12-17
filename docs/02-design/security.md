@@ -1,35 +1,41 @@
 # Security design
 
-Purpose: what in this system is worth protecting, from whom, and how the design protects it. Reviewed at gate G2; the security checklist in phase 4 verifies it.
+Purpose: the threats to this system and where the design stops each one. Reviewed at gate G2.
 
 ## Assets
 
-_What an attacker would want or could damage: accounts, records of other users, the workflow's decisions, the database, secrets. Say who owns each asset._
+Approval decisions and their history (the audit record, QR-006), the venue calendar, organisers' and coordinators' email addresses, outside guest numbers, and the accounts of approvers and the events office.
 
 ## Roles and access
 
-_A table of each role and what it may read, create, change and delete. Access is checked on the server for every request and denied by default. Say how authentication works and which library provides it._
+Organiser (own club), department approver (own department), security (requests that need clearance), events office (everything waiting; final approval of shared venues), estate office (next-day list), and the anonymous college website (public feed only). Every API call checks the role and the ownership of the record in the domain layer, never in the page alone.
 
 ## Trust boundaries
 
-_Where data crosses from less trusted to more trusted parts: browser to server, server to database, your application to any external service. Mark them on a copy of the container diagram or list them._
+Browser to application (every input untrusted), application to database (parameterised SQL only), application to Google sign-in and the email service (outbound only), and the public feed (no sign-in; returns approved events only).
 
 ## Threats and mitigations
 
-_Threats specific to this system, not a generic list. Use STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) to find them. For each: where it applies, the mitigation in the design, and how you will verify it (a test, a check, a scan)._
-
 | ID   | Threat | Where | Mitigation | Verified by |
 | ---- | ------ | ----- | ---------- | ----------- |
-| T-01 |        |       |            |             |
+| T-01 | An organiser opens or edits another club's request by changing the ID in the URL (high likelihood, high impact) | JSON API, domain layer | Every query filters by the caller's club or step; 404 for records the caller may not see | Integration test per endpoint with a second club's user |
+| T-02 | A department approver approves another department's request (medium, high) | Domain layer `transition()` | The approver's department must match the club's department | Unit tests on the transition table |
+| T-03 | A request skips security clearance by editing guests after approval (medium, high) | Domain layer | `needs_security` is recomputed on every save; approvals clear when it changes from false to true | Unit test: add a guest after department approval |
+| T-04 | Two submissions book the same slot (medium, high) | Database | Exclusion constraint (ADR-0004) | Concurrent integration test |
+| T-05 | Sign-in with a non-college account (medium, high) | Auth.js callback | Reject unverified emails and any domain but @netravati.example | Integration test with a mocked provider |
+| T-06 | Cross-site scripting through a title or description (medium, medium) | Pages | React escaping; no `dangerouslySetInnerHTML`; descriptions rendered as text | ESLint rule and an end-to-end test with markup in a title |
+| T-07 | The public feed leaks waiting requests or guest details (low, high) | Public route | Query selects approved rows and five fields only | Integration test with waiting and rejected rows |
+| T-08 | A secret is committed (low, high) | Repository | `.env` ignored, gitleaks in the pipeline, keys only in host settings | Pipeline secret scan |
+| T-09 | A vulnerable dependency (medium, medium) | Build | `npm audit` in the pipeline, minor updates each sprint | Pipeline dependency audit |
 
 ## Input validation
 
-_Where input enters the system, how each entry point validates it on the server (schema, types, lengths, allowed values) and how errors are returned without leaking details._
+One zod schema per command, shared by the form and the server; the server always validates, whatever the form did. Lengths, times and numbers as in REQ-026; unknown fields are refused. Errors return the Error schema with a message per field.
 
 ## Secrets and configuration
 
-_Which secrets the system needs, where each lives in development and production, and how they are rotated. No secret is ever committed; `.env.example` lists names and placeholders only._
+The database URL, the Google client secret, the Auth.js secret and the email key live in the host's environment settings; `.env.example` lists their names without values. Rotating a key means changing it at the host and redeploying.
 
 ## Logging
 
-_What is logged (failed sign-ins, refused requests, state changes) and what is never logged (passwords, tokens, personal data)._
+Each state change is in `request_events` (who, what, when). Application logs record request IDs and errors, never email addresses or comments. Failed sign-ins are logged with the domain only.

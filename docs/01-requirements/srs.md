@@ -348,6 +348,7 @@ Acceptance criteria:
 - A3 · Times are college local time (India Standard Time) and nobody books across midnight. Check with the client; if wrong, the 07:00 to 22:00 rule needs rewording.
 - A4 · The priorities in this document are the ones the client meant. Check with Ms Raghavan at the start of phase 2; a "should" that is really a "must" moves into sprint 1.
 - A6 · Approvers' waiting lists and request pages need no faster target than QR-001. Not discussed with the client; to confirm at the first phase 2 meeting. If they need more, a quality requirement for those pages is added.
+- A7 · College staff and students all have Google accounts on @netravati.example (ADR-0003). Check with Ms Raghavan in phase 2; if not, sign-in changes to email links.
 - A5 · Emails can be sent from a free service within its daily limit (about 60 requests a month means a few hundred emails). Check the provider's limit in phase 2; if too low, emails become a daily digest. This is the weakest assumption.
 
 ## Exclusions
