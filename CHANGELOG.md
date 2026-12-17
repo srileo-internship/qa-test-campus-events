@@ -35,5 +35,6 @@ under a new version heading with the date.
 
 ### Fixed
 
+- The contract's start and end times allow 07:00 to 22:00, as the server does (#54), and it no longer offers `equipment`, which this release refuses; a test compares the contract with the server rules (#55).
 - The request list honours its `state` and `venueId` filters and refuses unknown values (#52); every request carries `needsSecurity` and `lateCancellation`, as the contract requires (#53).
 
