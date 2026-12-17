@@ -8,6 +8,15 @@ export const TIME = /^(?:[01]\d|2[0-2]):[0-5]\d$/;
 export const OPENING = "07:00";
 export const CLOSING = "22:00";
 export const COLLEGE_DOMAIN = "@netravati.example";
+export const TITLE_MIN = 5;
+export const TITLE_MAX = 100;
+export const DESCRIPTION_MIN = 50;
+export const DESCRIPTION_MAX = 1000;
+export const ATTENDANCE_MIN = 1;
+
+/** A time the form may send: HH:MM between opening and closing. */
+export const isValidTime = (value: unknown): value is string =>
+  typeof value === "string" && TIME.test(value) && value >= OPENING && value <= CLOSING;
 
 const text = (missing: string, wrongType: string) =>
   z.string({ error: (issue) => (issue.input === undefined ? missing : wrongType) });
@@ -36,15 +45,18 @@ export const requestInputSchema = z
   .object({
     clubId: id("Choose your club."),
     venueId: id("Choose a venue."),
-    title: text("Enter a title.", "Enter a title.").trim().min(5, "The title needs at least 5 characters.").max(100, "The title can have at most 100 characters."),
+    title: text("Enter a title.", "Enter a title.")
+      .trim()
+      .min(TITLE_MIN, `The title needs at least ${TITLE_MIN} characters.`)
+      .max(TITLE_MAX, `The title can have at most ${TITLE_MAX} characters.`),
     description: text("Enter a description.", "Enter a description.")
       .trim()
-      .min(50, "The description needs at least 50 characters.")
-      .max(1000, "The description can have at most 1,000 characters."),
+      .min(DESCRIPTION_MIN, `The description needs at least ${DESCRIPTION_MIN} characters.`)
+      .max(DESCRIPTION_MAX, `The description can have at most ${DESCRIPTION_MAX.toLocaleString("en-IN")} characters.`),
     eventDate: text("Choose the date of the event.", "Choose the date of the event.").pipe(z.iso.date("Choose a real date, for example 2027-01-20.")),
     startsAt: time("The start time", "Enter the start time."),
     endsAt: time("The end time", "Enter the end time."),
-    attendance: wholeNumber("Enter the expected attendance.", "Expected attendance must be a number.").int("Attendance must be a whole number.").min(1, "Expected attendance must be at least 1."),
+    attendance: wholeNumber("Enter the expected attendance.", "Expected attendance must be a number.").int("Attendance must be a whole number.").min(ATTENDANCE_MIN, `Expected attendance must be at least ${ATTENDANCE_MIN}.`),
     outsideGuests: wholeNumber("Enter the number of outside guests.", "Outside guests must be a number.").int("Outside guests must be a whole number.").min(0, "Outside guests cannot be negative."),
     coordinatorEmail: optionalCoordinator,
   })
@@ -55,7 +67,7 @@ export const requestInputSchema = z
     // Compare only two valid times; a missing or malformed time already has its own message.
     when: (payload) => {
       const value = payload.value as { startsAt?: unknown; endsAt?: unknown };
-      return typeof value.startsAt === "string" && TIME.test(value.startsAt) && typeof value.endsAt === "string" && TIME.test(value.endsAt);
+      return isValidTime(value.startsAt) && isValidTime(value.endsAt);
     },
   });
 
@@ -73,14 +85,18 @@ export function parseRequestInput(raw: unknown): { ok: true; value: RequestInput
   }
   const result = requestInputSchema.safeParse(raw);
   if (result.success) return { ok: true, value: result.data };
-  const fields: FieldErrors = {};
+  // A null-prototype object, so a field named toString or __proto__ is recorded like any other.
+  const fields: FieldErrors = Object.create(null) as FieldErrors;
+  const add = (key: string, message: string) => {
+    if (!Object.hasOwn(fields, key)) fields[key] = message;
+  };
   for (const issue of result.error.issues) {
     if (issue.code === "unrecognized_keys") {
-      for (const key of issue.keys) fields[key] ??= `${key} cannot be set on a request.`;
+      for (const key of issue.keys) add(key, `${key} cannot be set on a request.`);
       continue;
     }
     const key = issue.path.length ? issue.path.join(".") : "request";
-    fields[key] ??= issue.message;
+    add(key, issue.message);
   }
   return { ok: false, fields };
 }

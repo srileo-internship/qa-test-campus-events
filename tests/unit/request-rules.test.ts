@@ -105,4 +105,17 @@ describe("request field rules (REQ-026)", () => {
     delete withoutStart.startsAt;
     expect(fieldsOf(withoutStart)).toEqual({ startsAt: "Enter the start time." });
   });
+
+  it("puts an out-of-range start on the start field alone, without blaming a valid end", () => {
+    expect(fieldsOf({ ...valid, startsAt: "23:00", endsAt: "10:00" })).toEqual({ startsAt: "The start time must be a time such as 09:30." });
+    expect(fieldsOf({ ...valid, startsAt: "06:30", endsAt: "10:00" })).toEqual({ startsAt: "The start time must be between 07:00 and 22:00." });
+  });
+
+  it("names an unknown field even when it is called toString or __proto__", () => {
+    expect({ ...fieldsOf({ ...valid, toString: "x" }) }).toEqual({ toString: "toString cannot be set on a request." });
+    const withProto = JSON.parse(`{"__proto__": {"admin": true}, ${JSON.stringify(valid).slice(1)}`);
+    const fields = fieldsOf(withProto);
+    expect(Object.keys(fields)).toEqual(["__proto__"]);
+    expect(Object.getOwnPropertyDescriptor(fields, "__proto__")?.value).toBe("__proto__ cannot be set on a request.");
+  });
 });
