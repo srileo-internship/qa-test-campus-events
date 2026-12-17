@@ -52,8 +52,19 @@ describe("security clearance (REQ-007)", () => {
     await expect(clearAsSecurity(security, ID, fakeRepo({ ...lateEvent, state: "submitted" }))).rejects.toMatchObject({ status: 409 });
   });
 
-  it("refuses any role but security, and answers 404 for an unknown request", async () => {
+  it.each([
+    ["ends at 20:01", { endsAt: "20:01", outsideGuests: 0, attendance: 200 }],
+    ["has one outside guest", { endsAt: "20:00", outsideGuests: 1, attendance: 200 }],
+    ["expects 201 people", { endsAt: "20:00", outsideGuests: 0, attendance: 201 }],
+  ])("clears a request that just crosses a limit: it %s", async (_label, change) => {
+    await expect(clearAsSecurity(security, ID, fakeRepo({ ...lateEvent, ...change }))).resolves.toMatchObject({ state: "security_cleared" });
+  });
+
+  it("refuses any role but security", async () => {
     await expect(clearAsSecurity({ userId: "a-1", role: "department_approver", departmentId: DEPT }, ID, fakeRepo())).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("answers 404 for a request that does not exist", async () => {
     await expect(clearAsSecurity(security, ID, fakeRepo(null))).rejects.toMatchObject({ status: 404 });
   });
 

@@ -68,17 +68,19 @@ export interface SubmissionRepository {
   markSubmitted(caller: Caller, requestId: string, fromState: RequestState): Promise<EventRequest>;
 }
 
+/** Move a request from `from` to `to` with its history row; throws StateChanged if it moved meanwhile. */
+export type MoveState = (caller: Caller, requestId: string, from: RequestState, to: RequestState, comment?: string) => Promise<EventRequest>;
+
 export interface ApprovalRepository {
   /** The request with its venue's ownership, if its club belongs to the department; null otherwise. */
   findForDepartment(departmentId: string, requestId: string): Promise<{ request: EventRequest; venue: VenueOwnership } | null>;
-  /** Move the request from `from` to `to` with its history row; throws StateChanged if it moved meanwhile. */
-  moveState(caller: Caller, requestId: string, from: RequestState, to: RequestState, comment?: string): Promise<EventRequest>;
+  moveState: MoveState;
 }
 
 export interface ClearanceRepository {
   /** The request with its venue's ownership and its club's department; null if it does not exist. */
   findWithVenue(requestId: string): Promise<{ request: EventRequest; venue: VenueOwnership; clubDepartmentId: string } | null>;
-  moveState: ApprovalRepository["moveState"];
+  moveState: MoveState;
 }
 
 export interface RequestRepository {
@@ -205,7 +207,7 @@ export function sqlRequestRepository(pool: Pool): RequestRepository {
 }
 
 /** One state change with its history row, refused with StateChanged if the request moved meanwhile. */
-function moveStateWith(pool: Pool): ApprovalRepository["moveState"] {
+function moveStateWith(pool: Pool): MoveState {
   return (caller, requestId, from, to, comment) =>
     inTransaction(pool, async (client) => {
       const updated = await client.query<Row>(
