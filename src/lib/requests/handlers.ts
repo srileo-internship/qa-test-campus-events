@@ -2,7 +2,8 @@ import type { Caller } from "@/lib/auth/caller";
 import { errorResponse, invalid, unauthorised } from "@/lib/http/errors";
 import { createDraft, listOwnRequests } from "@/lib/requests/drafts";
 import { RequestError } from "@/lib/requests/errors";
-import { StateChanged, VENUE_GAP_MINUTES, VenueTaken, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { StateChanged, VenueTaken, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { VENUE_GAP_MINUTES } from "@/lib/requests/rules";
 import { collegeToday, submitRequest } from "@/lib/requests/submission";
 
 // HTTP for /api/requests, independent of Next.js so it can be tested with a real database and an

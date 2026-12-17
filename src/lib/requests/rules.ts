@@ -13,6 +13,8 @@ export const TITLE_MAX = 100;
 export const DESCRIPTION_MIN = 50;
 export const DESCRIPTION_MAX = 1000;
 export const ATTENDANCE_MIN = 1;
+/** Minutes the estate office needs between two events in one venue (REQ-027). */
+export const VENUE_GAP_MINUTES = 30;
 
 /** A time the form may send: HH:MM between opening and closing. */
 export const isValidTime = (value: unknown): value is string =>

@@ -1,6 +1,6 @@
-import type { Pool, PoolClient } from "pg";
+import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
-import type { RequestInput } from "@/lib/requests/rules";
+import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
 
@@ -98,7 +98,7 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
     markSubmitted(caller, requestId, fromState) {
       return inTransaction(pool, async (client) => {
         // The slot: start to end plus the gap, as a range in India Standard Time (ADR-0004).
-        let updated;
+        let updated: QueryResult<Row>;
         try {
           updated = await client.query<Row>(
             `update event_request
@@ -124,8 +124,6 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
   };
 }
 
-/** Minutes the estate office needs between two events in one venue (REQ-027). */
-export const VENUE_GAP_MINUTES = 30;
 const EXCLUSION_VIOLATION = "23P01";
 
 /** The venue is already held at an overlapping time, gap included (REQ-004, REQ-027). */
