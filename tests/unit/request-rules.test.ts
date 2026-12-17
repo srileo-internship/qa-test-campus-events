@@ -30,6 +30,9 @@ describe("request field rules (REQ-026)", () => {
       { ...valid, description: "d".repeat(50) },
       { ...valid, description: "d".repeat(1000) },
       { ...valid, startsAt: "07:00", endsAt: "22:00" },
+      { ...valid, attendance: 1 },
+      { ...valid, outsideGuests: 0 },
+      { ...valid, eventDate: "2028-02-29" },
     ]) {
       expect(parseRequestInput(input).ok).toBe(true);
     }
@@ -87,6 +90,7 @@ describe("request field rules (REQ-026)", () => {
   it("refuses a malformed or impossible date", () => {
     expect(fieldsOf({ ...valid, eventDate: "20-01-2027" }).eventDate).toBe("Choose a real date, for example 2027-01-20.");
     expect(fieldsOf({ ...valid, eventDate: "2027-02-30" }).eventDate).toBe("Choose a real date, for example 2027-01-20.");
+    expect(fieldsOf({ ...valid, eventDate: "2027-02-29" }).eventDate).toBe("Choose a real date, for example 2027-01-20.");
   });
 
   it("treats a blank coordinator from the form as no coordinator, and accepts none at all", () => {
