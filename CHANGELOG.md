@@ -42,6 +42,7 @@ under a new version heading with the date.
 
 ### Fixed
 
+- The application has an icon, so browsers no longer log a 404 for it (#69).
 - A series that lists the same skipped week twice is refused with a message on `skipWeeks`, instead of the repeat being merged silently (#56). A test checks the series endpoint's 400 answer against the contract's Error shape (G4 condition).
 - The contract's start and end times allow 07:00 to 22:00, as the server does (#54), and it no longer offers `equipment`, which this release refuses; a test compares the contract with the server rules (#55).
 - The request list honours its `state` and `venueId` filters and refuses unknown values (#52); every request carries `needsSecurity` and `lateCancellation`, as the contract requires (#53).

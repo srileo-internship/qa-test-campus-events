@@ -21,3 +21,12 @@ test("the health endpoint reports ok", async ({ request }) => {
   expect(response.ok()).toBe(true);
   expect(await response.json()).toMatchObject({ status: "ok" });
 });
+
+test("the page names an icon that loads, so browsers do not log a 404 (#69)", async ({ page, request }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect(href).toBeTruthy();
+  const icon = await request.get(href!);
+  expect(icon.status()).toBe(200);
+});
+
