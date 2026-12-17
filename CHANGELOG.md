@@ -33,6 +33,11 @@ under a new version heading with the date.
 - Clubs can preview a weekly series of 2 to 8 weeks (each week free, taken or too late), skip weeks, and save the rest as drafts of one series (CR-001, REQ-029, #49).
 - Sprint 2 review (#50).
 
+### Changed
+
+- One slot range (`src/lib/requests/slot.ts`) for the stored slot and the series preview, and one seat rule for requests and series, with a test that the preview and a submission agree at the 30-minute gap (G4 condition, #62).
+- The message for a venue that cannot be found is now the same for a request and a series: "This venue is not available. Choose a venue from the list." It was "This venue is no longer available. Choose another venue." for a request and "Choose a venue from the list." for a series (#62).
+
 ### Fixed
 
 - The contract's start and end times allow 07:00 to 22:00, as the server does (#54), and it no longer offers `equipment`, which this release refuses; a test compares the contract with the server rules (#55).

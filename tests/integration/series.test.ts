@@ -98,4 +98,28 @@ describe.skipIf(!process.env.DATABASE_URL)("weekly series against PostgreSQL (CR
     const id = (await created.json()).id as string;
     await expect(getPool().query("update event_request set week_no = 2 where id = $1", [id])).rejects.toThrow(/check constraint/);
   });
+
+  it("agrees with a real submission at the 30-minute gap, because both use one slot range", async () => {
+    // Another club holds 17:00 to 18:30 on 2027-10-05. A week starting 18:45 is inside the gap,
+    // one starting 19:00 is just outside it. The preview and the database must give the same answer.
+    await holdSlot("2027-10-05");
+    const at = (startsAt: string, endsAt: string) => ({ ...base(0, "2027-10-05"), startsAt, endsAt });
+    const preview = async (startsAt: string, endsAt: string) =>
+      (await (await series("preview", { request: at(startsAt, endsAt), weeks: 2 })).json()).weeks[0].status;
+    const submit = async (startsAt: string, endsAt: string) => {
+      const created = await postRequest({ getCaller: async () => callers[0], repo: sqlRequestRepository(getPool()) })(
+        new Request("http://local/api/requests", { method: "POST", body: JSON.stringify(at(startsAt, endsAt)) }),
+      );
+      const id = (await created.json()).id as string;
+      const response = await postTransition({ getCaller: async () => callers[0], repo: sqlSubmissionRepository(getPool()), approvals: sqlApprovalRepository(getPool()), clearance: sqlClearanceRepository(getPool()), today: () => TODAY })(
+        new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action: "submit" }) }),
+        id,
+      );
+      return response.status;
+    };
+    expect(await preview("18:45", "19:30")).toBe("taken");
+    expect(await submit("18:45", "19:30")).toBe(409);
+    expect(await preview("19:00", "19:45")).toBe("free");
+    expect(await submit("19:00", "19:45")).toBe(200);
+  });
 });

@@ -30,7 +30,17 @@ export function collegeToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-/** The fields of a stored request that the field rules check (everything but its id and state). */
+/**
+ * REQ-005 for a single request and for a series: the venue must exist and seat everyone. Fail
+ * closed: a venue that cannot be found is a refusal, never "no limit". The caller decides the
+ * field's path (a series names it under "request.").
+ */
+export function seatProblem(seats: number | null, attendance: number): { field: "venueId" | "attendance"; message: string } | null {
+  if (seats === null) return { field: "venueId", message: "This venue is not available. Choose a venue from the list." };
+  if (attendance > seats) return { field: "attendance", message: `This venue seats ${seats}; expected attendance cannot be higher.` };
+  return null;
+}
+
 const SYSTEM_FIELDS = ["id", "state", "needsSecurity", "lateCancellation"] as const;
 
 /** The organiser's own fields of a stored request: everything except what the system sets or derives. */
@@ -52,11 +62,7 @@ export async function submitRequest(caller: Caller, requestId: string, repo: Sub
 
   const late = noticeProblem(request.eventDate, request.outsideGuests, today);
   if (late) throw new RequestError(400, "This request is too late.", { eventDate: late });
-  const seats = await repo.venueSeats(request.venueId);
-  // Fail closed: a venue that cannot be found is a refusal, never "no limit".
-  if (seats === null) throw new RequestError(400, "Some fields need attention.", { venueId: "This venue is no longer available. Choose another venue." });
-  if (request.attendance > seats) {
-    throw new RequestError(400, "Some fields need attention.", { attendance: `This venue seats ${seats}; expected attendance cannot be higher.` });
-  }
+  const seatRefusal = seatProblem(await repo.venueSeats(request.venueId), request.attendance);
+  if (seatRefusal) throw new RequestError(400, "Some fields need attention.", { [seatRefusal.field]: seatRefusal.message });
   return repo.markSubmitted(caller, request.id, request.state);
 }
