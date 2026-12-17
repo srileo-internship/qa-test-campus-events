@@ -63,6 +63,26 @@ describe("previewing a series (REQ-029)", () => {
     await expect(previewSeries(organiser, { request: base, weeks }, fakeRepo(), TODAY)).rejects.toMatchObject({ status: 400, fields });
   });
 
+  it("answers 400 through the handler in the contract's Error shape, one message per failing field (G4 condition)", async () => {
+    const response = await postSeries({ getCaller: async () => organiser, repo: fakeRepo(), today: () => TODAY }, "preview")(
+      new Request("http://local/api/requests/series/preview", {
+        method: "POST",
+        body: JSON.stringify({ request: { ...base, title: "Meet", attendance: 0 }, weeks: 2 }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    // openapi.yaml, Error: { error: string, fields: { [path]: string } }, nothing else.
+    expect(Object.keys(body).sort()).toEqual(["error", "fields"]);
+    expect(body).toEqual({
+      error: "Some fields need attention.",
+      fields: {
+        "request.title": "The title needs at least 5 characters.",
+        "request.attendance": "Expected attendance must be at least 1.",
+      },
+    });
+  });
+
   it("names a bad field of the request by its path", async () => {
     await expect(previewSeries(organiser, { request: { ...base, title: "Meet" }, weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({
       fields: { "request.title": "The title needs at least 5 characters." },
@@ -74,6 +94,7 @@ describe("previewing a series (REQ-029)", () => {
     [[9], "Week numbers go up to 8."],
     [[1, 2, 3, 4, 5, 6, 7, 8, 1], "Skip at most 8 weeks."],
     [[4], "Week 4 is not in a 3-week series."],
+    [[2, 2], "Week 2 is listed more than once."],
   ])("refuses skipWeeks %j with the message on skipWeeks", async (skipWeeks, message) => {
     await expect(previewSeries(organiser, { request: base, weeks: 3, skipWeeks }, fakeRepo(), TODAY)).rejects.toMatchObject({ status: 400, fields: { skipWeeks: message } });
   });
