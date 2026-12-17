@@ -13,11 +13,24 @@ export function needsSecurity(request: { endsAt: string; outsideGuests: number; 
 
 export type VenueKind = "shared" | "department_classroom";
 
+export interface VenueOwnership {
+  kind: VenueKind;
+  /** The department a classroom belongs to; null for a shared venue. */
+  departmentId: string | null;
+}
+
 /**
- * X1: an event in a department's own classroom is approved once the department (and security, when
- * needed) has approved; a shared venue also needs the events office, last.
+ * X1: an event in the club's own department classroom is approved once its department (and security,
+ * when needed) has approved. Every other venue, a shared one or another department's classroom, also
+ * needs the events office, last. Times are zero-padded HH:MM (enforced by requestInputSchema and
+ * stored as time), so comparing them as strings is exact.
  */
-export function stateAfterDepartment(request: { endsAt: string; outsideGuests: number; attendance: number }, venueKind: VenueKind): RequestState {
-  if (needsSecurity(request) || venueKind === "shared") return "department_approved";
+export function stateAfterDepartment(
+  request: { endsAt: string; outsideGuests: number; attendance: number },
+  venue: VenueOwnership,
+  clubDepartmentId: string,
+): RequestState {
+  const ownClassroom = venue.kind === "department_classroom" && venue.departmentId === clubDepartmentId;
+  if (needsSecurity(request) || !ownClassroom) return "department_approved";
   return "approved";
 }

@@ -15,9 +15,11 @@ const submitted: EventRequest = {
   eventDate: "2027-01-20", startsAt: "16:00", endsAt: "18:00", attendance: 40, outsideGuests: 0,
 };
 
-function fakeRepo(request: EventRequest | null = submitted, venueKind: VenueKind = "department_classroom"): ApprovalRepository {
+const ownClassroom = { kind: "department_classroom" as VenueKind, departmentId: DEPT };
+
+function fakeRepo(request: EventRequest | null = submitted, venue = ownClassroom): ApprovalRepository {
   return {
-    findForDepartment: vi.fn(async () => (request ? { request, venueKind } : null)),
+    findForDepartment: vi.fn(async () => (request ? { request, venue } : null)),
     moveState: vi.fn(async (_caller, _id, _from, to) => ({ ...(request as EventRequest), state: to })),
   };
 }
@@ -32,16 +34,20 @@ describe("the security rule (X2, used after the department)", () => {
 });
 
 describe("what follows the department's approval (X1)", () => {
-  it("approves a department classroom event that needs no security", () => {
-    expect(stateAfterDepartment(submitted, "department_classroom")).toBe("approved");
+  it("approves an event in the club's own department classroom that needs no security", () => {
+    expect(stateAfterDepartment(submitted, ownClassroom, DEPT)).toBe("approved");
   });
 
   it("waits for the events office for a shared venue", () => {
-    expect(stateAfterDepartment(submitted, "shared")).toBe("department_approved");
+    expect(stateAfterDepartment(submitted, { kind: "shared", departmentId: null }, DEPT)).toBe("department_approved");
   });
 
-  it("waits for security in a classroom when security is needed", () => {
-    expect(stateAfterDepartment({ ...submitted, outsideGuests: 2 }, "department_classroom")).toBe("department_approved");
+  it("waits for the events office when the classroom belongs to another department", () => {
+    expect(stateAfterDepartment(submitted, { kind: "department_classroom", departmentId: "other-dept" }, DEPT)).toBe("department_approved");
+  });
+
+  it("waits for security in the own classroom when security is needed", () => {
+    expect(stateAfterDepartment({ ...submitted, outsideGuests: 2 }, ownClassroom, DEPT)).toBe("department_approved");
   });
 });
 

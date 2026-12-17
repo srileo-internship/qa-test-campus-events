@@ -70,6 +70,20 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
     expect((await pool().query("select state from event_request where id = $1", [id])).rows[0].state).toBe("submitted");
   });
 
+  it("sends another department's classroom on to the events office", async () => {
+    const otherRoom = (await pool().query<{ id: string }>("insert into venue (name, kind, department_id, seats) values ($1, 'department_classroom', $2, 60) returning id", [`CSE room ${Math.random().toString(36).slice(2, 8)}`, otherApprover.departmentId])).rows[0].id;
+    const id = await submitted(otherRoom, "2027-04-05");
+    expect((await (await transition(approver, id, "approve")).json()).state).toBe("department_approved");
+  });
+
+  it("lets only one of two simultaneous approvals through, with one history row", async () => {
+    const id = await submitted(classroom, "2027-04-06");
+    const statuses = (await Promise.all([transition(approver, id, "approve"), transition(approver, id, "approve")])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 409]);
+    const rows = await pool().query("select count(*)::int as n from request_event where request_id = $1 and from_state = 'submitted'", [id]);
+    expect(rows.rows[0].n).toBe(1);
+  });
+
   it("refuses a second approval of the same request", async () => {
     const id = await submitted(classroom, "2027-04-04");
     expect((await transition(approver, id, "approve")).status).toBe(200);

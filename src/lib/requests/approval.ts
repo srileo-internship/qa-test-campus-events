@@ -12,5 +12,5 @@ export async function approveAsDepartment(caller: Caller, requestId: string, rep
   if (found.request.state !== "submitted") {
     throw new RequestError(409, `This request is not waiting for its department: it is ${found.request.state.replace(/_/g, " ")}.`);
   }
-  return repo.moveState(caller, requestId, "submitted", stateAfterDepartment(found.request, found.venueKind));
+  return repo.moveState(caller, requestId, "submitted", stateAfterDepartment(found.request, found.venue, caller.departmentId));
 }
