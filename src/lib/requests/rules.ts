@@ -49,7 +49,15 @@ export const requestInputSchema = z
     coordinatorEmail: optionalCoordinator,
   })
   .strict()
-  .refine((input) => input.endsAt > input.startsAt, { path: ["endsAt"], message: "The end time must be after the start time." });
+  .refine((input) => input.endsAt > input.startsAt, {
+    path: ["endsAt"],
+    message: "The end time must be after the start time.",
+    // Compare only two valid times; a missing or malformed time already has its own message.
+    when: (payload) => {
+      const value = payload.value as { startsAt?: unknown; endsAt?: unknown };
+      return typeof value.startsAt === "string" && TIME.test(value.startsAt) && typeof value.endsAt === "string" && TIME.test(value.endsAt);
+    },
+  });
 
 export type RequestInput = z.infer<typeof requestInputSchema>;
 
@@ -60,6 +68,9 @@ export type FieldErrors = Record<string, string>;
  * An unknown field is reported under its own name, so a client sees exactly what it may not send.
  */
 export function parseRequestInput(raw: unknown): { ok: true; value: RequestInput } | { ok: false; fields: FieldErrors } {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ok: false, fields: { request: "Send the request as a JSON object with the event's details." } };
+  }
   const result = requestInputSchema.safeParse(raw);
   if (result.success) return { ok: true, value: result.data };
   const fields: FieldErrors = {};

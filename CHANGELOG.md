@@ -21,4 +21,4 @@ under a new version heading with the date.
 - REQ-028 for sending a request back, and numeric targets for the accessibility checks (#34).
 - Design: architecture and container diagrams, data model, OpenAPI contract, four decision records, test strategy, security design, screens and the traceability matrix (#35).
 - Sprint 1 plan (#36).
-- Field rules for every event request, with one message per field (REQ-026, #37).
+- Field rules for event requests as a shared schema, with one message per field; routes start using it in #5 (REQ-026, #37).

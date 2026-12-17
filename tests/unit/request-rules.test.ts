@@ -93,4 +93,16 @@ describe("request field rules (REQ-026)", () => {
     expect(parseRequestInput({ ...valid, coordinatorEmail: "   " })).toEqual({ ok: true, value: valid });
     expect(parseRequestInput(valid).ok).toBe(true);
   });
+
+  it("refuses a body that is not an object, in plain words", () => {
+    for (const body of [null, [], "a request", 42]) {
+      expect(fieldsOf(body as never)).toEqual({ request: "Send the request as a JSON object with the event's details." });
+    }
+  });
+
+  it("puts a missing start time on the start field, and does not blame the end time", () => {
+    const withoutStart: Partial<typeof valid> = { ...valid };
+    delete withoutStart.startsAt;
+    expect(fieldsOf(withoutStart)).toEqual({ startsAt: "Enter the start time." });
+  });
 });
