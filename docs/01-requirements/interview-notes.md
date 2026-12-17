@@ -6,8 +6,10 @@ Purpose: the record of what you asked the client, what they answered and what yo
 
 Written in phase 0 from the client brief, before any session. Questions are grouped by stakeholder.
 The six marked **high impact** decide the data model and the approval rules, so they are asked first
-in session 1, whoever they are for; the rest follow in the order listed. "Brief:" quotes the sentence
-each question comes from, and "Decides:" names what the answer settles.
+in session 1, whoever they are for; the rest follow in the order listed. Each high-impact question
+also quotes the sentence of the client brief it comes from ("Brief:", from Ms Raghavan's message in
+the portal, version of 17 Dec 2026) and names what its answer settles ("Decides:"). The other
+questions are follow-ups and carry neither line.
 
 ### What I assume (to confirm, not to ask open-endedly)
 
