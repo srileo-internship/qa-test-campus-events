@@ -31,3 +31,4 @@ under a new version heading with the date.
 - Department approvers can send a request back with a comment; the organiser sees it in the history and resubmits to the department (REQ-028, #45).
 - Events that end after 20:00, have outside guests or more than 200 people wait for security after the department; security clears them (REQ-007, #46).
 - Clubs can preview a weekly series of 2 to 8 weeks (each week free, taken or too late), skip weeks, and save the rest as drafts of one series (CR-001, REQ-029, #49).
+- Sprint 2 review (#50).
