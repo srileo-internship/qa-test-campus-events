@@ -117,7 +117,7 @@ describe("submitting a request (REQ-003)", () => {
 
 describe("POST /api/requests/{id}/transitions", () => {
   const call = (body: string, id = ID, repo = fakeRepo(), caller: Caller | null = organiser) =>
-    postTransition({ getCaller: async () => caller, repo, approvals: { findForDepartment: vi.fn(async () => null), moveState: vi.fn() }, today: () => TODAY })(new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body }), id);
+    postTransition({ getCaller: async () => caller, repo, approvals: { findForDepartment: vi.fn(async () => null), moveState: vi.fn() }, clearance: { findWithVenue: vi.fn(async () => null), moveState: vi.fn() }, today: () => TODAY })(new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body }), id);
 
   it("answers 200 with the submitted request", async () => {
     const response = await call(JSON.stringify({ action: "submit" }));

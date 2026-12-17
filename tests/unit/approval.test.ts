@@ -88,7 +88,7 @@ describe("the transition body (schema at the boundary)", () => {
 
   it("routes approve to the department approval and answers 200", async () => {
     const approvals = fakeRepo();
-    const response = await postTransition({ getCaller: async () => approver, repo: { findForClub: vi.fn(), venueSeats: vi.fn(), markSubmitted: vi.fn() }, approvals, today: () => "2027-01-01" })(
+    const response = await postTransition({ getCaller: async () => approver, repo: { findForClub: vi.fn(), venueSeats: vi.fn(), markSubmitted: vi.fn() }, approvals, clearance: { findWithVenue: vi.fn(async () => null), moveState: vi.fn() }, today: () => "2027-01-01" })(
       new Request(`http://local/api/requests/${ID}/transitions`, { method: "POST", body: JSON.stringify({ action: "approve" }) }),
       ID,
     );

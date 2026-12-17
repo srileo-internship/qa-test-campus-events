@@ -3,12 +3,13 @@ import { migrate } from "../../scripts/migrate.mjs";
 import type { Caller } from "@/lib/auth/caller";
 import { closePool, getPool } from "@/lib/db";
 import { postRequest, postTransition } from "@/lib/requests/handlers";
-import { sqlApprovalRepository, sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
+import { sqlApprovalRepository, sqlClearanceRepository, sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
 
 describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreSQL (REQ-006)", () => {
   let organiser: Caller;
   let approver: Caller;
   let otherApprover: Caller;
+  let security: Caller;
   let clubId: string;
   let classroom: string;
   let hall: string;
@@ -27,6 +28,7 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
     organiser = { userId: users.rows[0].id, role: "organiser", clubId };
     approver = { userId: users.rows[1].id, role: "department_approver", departmentId: civil };
     otherApprover = { userId: users.rows[2].id, role: "department_approver", departmentId: cse };
+    security = { userId: (await pool.query<{ id: string }>("insert into app_user (email, role) values ($1, 'security') returning id", [`security.${tag}@netravati.example`])).rows[0].id, role: "security" };
     classroom = (await pool.query<{ id: string }>("insert into venue (name, kind, department_id, seats) values ($1, 'department_classroom', $2, 60) returning id", [`CIVIL room ${tag}`, civil])).rows[0].id;
     hall = (await pool.query<{ id: string }>("insert into venue (name, kind, seats) values ($1, 'shared', 120) returning id", [`Hall ${tag}`])).rows[0].id;
   });
@@ -37,13 +39,13 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
 
   const pool = () => getPool();
   const transition = (caller: Caller, id: string, action: string, extra: Record<string, unknown> = {}) =>
-    postTransition({ getCaller: async () => caller, repo: sqlSubmissionRepository(pool()), approvals: sqlApprovalRepository(pool()), today: () => "2027-01-01" })(
+    postTransition({ getCaller: async () => caller, repo: sqlSubmissionRepository(pool()), approvals: sqlApprovalRepository(pool()), clearance: sqlClearanceRepository(pool()), today: () => "2027-01-01" })(
       new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action, ...extra }) }),
       id,
     );
-  const submitted = async (venueId: string, eventDate: string) => {
+  const submitted = async (venueId: string, eventDate: string, times: { startsAt?: string; endsAt?: string; outsideGuests?: number } = {}) => {
     const created = await postRequest({ getCaller: async () => organiser, repo: sqlRequestRepository(pool()) })(
-      new Request("http://local/api/requests", { method: "POST", body: JSON.stringify({ clubId, venueId, title: "Survey camp briefing", description: "Briefing for the survey camp with the routes, the equipment list and the safety rules.", eventDate, startsAt: "15:00", endsAt: "17:00", attendance: 40, outsideGuests: 0 }) }),
+      new Request("http://local/api/requests", { method: "POST", body: JSON.stringify({ clubId, venueId, title: "Survey camp briefing", description: "Briefing for the survey camp with the routes, the equipment list and the safety rules.", eventDate, startsAt: times.startsAt ?? "15:00", endsAt: times.endsAt ?? "17:00", attendance: 40, outsideGuests: times.outsideGuests ?? 0 }) }),
     );
     const id = (await created.json()).id as string;
     expect((await transition(organiser, id, "submit")).status).toBe(200);
@@ -103,5 +105,23 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
   it("does not let an organiser send their own request back", async () => {
     const id = await submitted(classroom, "2027-04-08");
     expect((await transition(organiser, id, "send_back", { comment: "Changing my mind" })).status).toBe(403);
+  });
+
+  it("holds a late event in its own classroom for security, then approves it when security clears it", async () => {
+    const id = await submitted(classroom, "2027-04-09", { startsAt: "18:00", endsAt: "21:00" });
+    expect((await (await transition(approver, id, "approve")).json()).state).toBe("department_approved");
+    expect((await (await transition(security, id, "clear")).json()).state).toBe("approved");
+  });
+
+  it("sends a cleared shared-venue event on to the events office", async () => {
+    const id = await submitted(hall, "2027-04-10", { outsideGuests: 2 });
+    await transition(approver, id, "approve");
+    expect((await (await transition(security, id, "clear")).json()).state).toBe("security_cleared");
+  });
+
+  it("refuses to clear an event that does not need security", async () => {
+    const id = await submitted(hall, "2027-04-11");
+    await transition(approver, id, "approve");
+    expect((await transition(security, id, "clear")).status).toBe(409);
   });
 });

@@ -34,3 +34,8 @@ export function stateAfterDepartment(
   if (needsSecurity(request) || !ownClassroom) return "department_approved";
   return "approved";
 }
+
+/** After security clears a request: the club's own classroom is approved; any other venue waits for the events office. */
+export function stateAfterSecurity(venue: VenueOwnership, clubDepartmentId: string): RequestState {
+  return venue.kind === "department_classroom" && venue.departmentId === clubDepartmentId ? "approved" : "security_cleared";
+}

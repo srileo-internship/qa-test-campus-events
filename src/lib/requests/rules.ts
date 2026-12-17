@@ -114,6 +114,7 @@ export const transitionInputSchema = z.discriminatedUnion(
   [
     z.object({ action: z.literal("submit") }).strict(),
     z.object({ action: z.literal("approve") }).strict(),
+    z.object({ action: z.literal("clear") }).strict(),
     z
       .object({
         action: z.literal("send_back"),

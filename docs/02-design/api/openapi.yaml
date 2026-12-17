@@ -121,7 +121,8 @@ paths:
         Who may act is decided by the domain layer from the request's state, its
         venue and the caller's role (see srs.md, Workflow states). A move that is
         not allowed returns 409. Implemented so far: submit (REQ-003), the
-        department's approve (REQ-006) and send_back with a comment (REQ-028).
+        department's approve (REQ-006), send_back with a comment (REQ-028) and
+        security's clear (REQ-007).
         Any other action answers 400 ("This action is not available yet.") on the
         action field until its story lands: the body names an action the server
         cannot perform, so it is a bad request rather than a state conflict. Each
@@ -343,8 +344,8 @@ components:
     TransitionInput:
       description: |
         The actions implemented so far. An extra field is refused with 400 naming
-        it. reject (with a reason of at least 20 characters), clear (with
-        optional conditions) and cancel join this list when their stories land.
+        it. reject (with a reason of at least 20 characters), conditions on clear
+        (REQ-008) and cancel join this list when their stories land.
       oneOf:
         - type: object
           required: [action]
@@ -362,6 +363,11 @@ components:
           properties:
             action: { type: string, const: send_back }
             comment: { type: string, minLength: 1, maxLength: 1000, description: "What the organiser must change; shown to them in the history. The server trims it first, so a blank comment is refused with 400 on comment; the limit counts characters (an emoji counts once)." }
+        - type: object
+          required: [action]
+          additionalProperties: false
+          properties:
+            action: { type: string, const: clear }
       discriminator:
         propertyName: action
     EventRequest:
