@@ -12,8 +12,9 @@ A web application that lets student clubs at a college request a venue and a tim
 What the client has asked for so far, before the requirement interviews in phase 1:
 
 - Club secretaries request a venue and a time online instead of walking a paper form around campus.
-- Heads of department, security and the events office approve requests in an agreed order, and
-  everyone can see where a request is waiting.
+- The right people approve each request and everyone can see where it is waiting. Who must approve,
+  and in what order, is not settled yet: the heads of department and the events office disagree, and
+  the client will decide in the requirement interviews.
 - The system refuses two events in the same venue at the same time.
 - Students and staff see approved events on a calendar.
 
@@ -84,7 +85,8 @@ docker run --rm -p 3000:3000 --env-file .env project
 
 ## Architecture
 
-Written in phase 2 (design), with the container diagram from `docs/02-design/architecture.md` and
+Not written yet. In phase 2 (design) this section will summarise
+[docs/02-design/architecture.md](docs/02-design/architecture.md), with its container diagram and
 links to the decision records.
 
 ## Documentation

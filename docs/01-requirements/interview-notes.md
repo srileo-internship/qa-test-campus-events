@@ -4,9 +4,10 @@ Purpose: the record of what you asked the client, what they answered and what yo
 
 ## Interview plan
 
-Written in phase 0 from the client brief, before any session. Questions are ordered by how much the
-answer could change the scope: approval rules first, because they decide the data model and every
-screen; reporting and calendar last.
+Written in phase 0 from the client brief, before any session. Questions are grouped by stakeholder.
+The six marked **high impact** decide the data model and the approval rules, so they are asked first
+in session 1, whoever they are for; the rest follow in the order listed. "Brief:" quotes the sentence
+each question comes from, and "Decides:" names what the answer settles.
 
 ### What I assume (to confirm, not to ask open-endedly)
 
@@ -29,16 +30,28 @@ screen; reporting and calendar last.
 
 1. Q1. Walk me through the last request that went wrong: who signed, in what order, and at which step
    did you find out the hall was taken?
+   **High impact.** Brief: "Quite often it isn't, and by then everyone has already signed."
+   Decides: where the venue check sits in the workflow (before or after approvals).
 2. Q2. Which approvals are needed for which kind of event? For example, does a club meeting in a
    classroom need the same signatures as a guest lecture in the auditorium?
+   **High impact.** Brief: "The HoDs feel their signature should be enough. I feel it shouldn't."
+   Decides: the approval chain per event type, which is the core of the data model.
 3. Q3. When a request changes after some people have approved it (date, venue, guest list), which
    approvals should still count, and which must be given again?
+   **High impact.** Brief: "nobody knows whether the old signatures still count."
+   Decides: which edits reset which approvals (the change rule).
 4. Q4. How many requests do you handle in a normal week, and how many in fest week?
 5. Q5. What should happen when two requests ask for the same venue and time: first come, first
    served, or do you decide?
+   **High impact.** Brief: "two clubs both thought they had the seminar hall."
+   Decides: the conflict rule and when a slot is held (on request or on approval).
 6. Q6. What is the minimum notice period today, in days, and does it differ by venue or event size?
+   **High impact.** Brief: "There is supposed to be a minimum notice period. People ignore it."
+   Decides: the notice rule's value and whether it varies by venue.
 7. Q7. When a request arrives inside the notice period, should the system refuse it, or warn and let
    you approve an exception?
+   **High impact.** Brief: "requests arrive at the last minute."
+   Decides: refuse versus warn-and-override, and who may override.
 8. Q8. How long must approval records be kept for the audit, and who asks to see them?
 
 ### Prof. Ramesh Chandran, Head of Department (for the heads of department)
