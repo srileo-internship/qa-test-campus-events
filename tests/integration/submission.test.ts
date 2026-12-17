@@ -3,7 +3,7 @@ import { migrate } from "../../scripts/migrate.mjs";
 import type { Caller } from "@/lib/auth/caller";
 import { closePool, getPool } from "@/lib/db";
 import { postRequest, postTransition } from "@/lib/requests/handlers";
-import { sqlApprovalRepository, sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
+import { sqlApprovalRepository, sqlClearanceRepository, sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
 
 describe.skipIf(!process.env.DATABASE_URL)("submitting against PostgreSQL", () => {
   let organiser: Caller;
@@ -36,7 +36,7 @@ describe.skipIf(!process.env.DATABASE_URL)("submitting against PostgreSQL", () =
     return (await response.json()).id as string;
   };
   const submit = (id: string) =>
-    postTransition({ getCaller: async () => organiser, repo: sqlSubmissionRepository(getPool()), approvals: sqlApprovalRepository(getPool()), today: () => TODAY })(
+    postTransition({ getCaller: async () => organiser, repo: sqlSubmissionRepository(getPool()), approvals: sqlApprovalRepository(getPool()), clearance: sqlClearanceRepository(getPool()), today: () => TODAY })(
       new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action: "submit" }) }),
       id,
     );

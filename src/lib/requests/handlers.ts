@@ -3,7 +3,8 @@ import { errorResponse, invalid, unauthorised } from "@/lib/http/errors";
 import { createDraft, listOwnRequests } from "@/lib/requests/drafts";
 import { RequestError } from "@/lib/requests/errors";
 import { approveAsDepartment, sendBackAsDepartment } from "@/lib/requests/approval";
-import { StateChanged, VenueTaken, type ApprovalRepository, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { clearAsSecurity } from "@/lib/requests/clearance";
+import { StateChanged, VenueTaken, type ApprovalRepository, type ClearanceRepository, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
 import { parseTransitionInput, VENUE_GAP_MINUTES } from "@/lib/requests/rules";
 import { collegeToday, submitRequest } from "@/lib/requests/submission";
 
@@ -67,6 +68,7 @@ export interface TransitionDeps {
   getCaller: () => Promise<Caller | null>;
   repo: SubmissionRepository;
   approvals: ApprovalRepository;
+  clearance: ClearanceRepository;
   today: () => string;
 }
 
@@ -86,6 +88,8 @@ export function postTransition(deps: TransitionDeps) {
           return Response.json(await approveAsDepartment(caller, requestId, deps.approvals));
         case "send_back":
           return Response.json(await sendBackAsDepartment(caller, requestId, input.value.comment, deps.approvals));
+        case "clear":
+          return Response.json(await clearAsSecurity(caller, requestId, deps.clearance));
       }
     });
 }

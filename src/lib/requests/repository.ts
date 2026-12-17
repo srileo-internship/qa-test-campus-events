@@ -75,6 +75,12 @@ export interface ApprovalRepository {
   moveState(caller: Caller, requestId: string, from: RequestState, to: RequestState, comment?: string): Promise<EventRequest>;
 }
 
+export interface ClearanceRepository {
+  /** The request with its venue's ownership and its club's department; null if it does not exist. */
+  findWithVenue(requestId: string): Promise<{ request: EventRequest; venue: VenueOwnership; clubDepartmentId: string } | null>;
+  moveState: ApprovalRepository["moveState"];
+}
+
 export interface RequestRepository {
   venueExists(venueId: string): Promise<boolean>;
   createDraft(caller: Caller, input: RequestInput): Promise<EventRequest>;
@@ -198,6 +204,42 @@ export function sqlRequestRepository(pool: Pool): RequestRepository {
   };
 }
 
+/** One state change with its history row, refused with StateChanged if the request moved meanwhile. */
+function moveStateWith(pool: Pool): ApprovalRepository["moveState"] {
+  return (caller, requestId, from, to, comment) =>
+    inTransaction(pool, async (client) => {
+      const updated = await client.query<Row>(
+        `update event_request set state = $3, updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
+        [requestId, from, to],
+      );
+      if (!updated.rows[0]) throw new StateChanged();
+      await client.query("insert into request_event (request_id, actor_id, from_state, to_state, comment) values ($1, $2, $3, $4, $5)", [
+        requestId,
+        caller.userId,
+        from,
+        to,
+        comment ?? null,
+      ]);
+      return toRequest(updated.rows[0]);
+    });
+}
+
+export function sqlClearanceRepository(pool: Pool): ClearanceRepository {
+  return {
+    async findWithVenue(requestId) {
+      const result = await pool.query<Row & { venue_kind: VenueKind; venue_department_id: string | null; club_department_id: string }>(
+        `select ${JOINED_COLUMNS}, v.kind as venue_kind, v.department_id as venue_department_id, c.department_id as club_department_id
+           from event_request r join club c on c.id = r.club_id join venue v on v.id = r.venue_id
+          where r.id = $1`,
+        [requestId],
+      );
+      const row = result.rows[0];
+      return row ? { request: toRequest(row), venue: { kind: row.venue_kind, departmentId: row.venue_department_id }, clubDepartmentId: row.club_department_id } : null;
+    },
+    moveState: moveStateWith(pool),
+  };
+}
+
 export function sqlApprovalRepository(pool: Pool): ApprovalRepository {
   return {
     async findForDepartment(departmentId, requestId) {
@@ -211,22 +253,6 @@ export function sqlApprovalRepository(pool: Pool): ApprovalRepository {
       return row ? { request: toRequest(row), venue: { kind: row.venue_kind, departmentId: row.venue_department_id } } : null;
     },
 
-    moveState(caller, requestId, from, to, comment) {
-      return inTransaction(pool, async (client) => {
-        const updated = await client.query<Row>(
-          `update event_request set state = $3, updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
-          [requestId, from, to],
-        );
-        if (!updated.rows[0]) throw new StateChanged();
-        await client.query("insert into request_event (request_id, actor_id, from_state, to_state, comment) values ($1, $2, $3, $4, $5)", [
-          requestId,
-          caller.userId,
-          from,
-          to,
-          comment ?? null,
-        ]);
-        return toRequest(updated.rows[0]);
-      });
-    },
+    moveState: moveStateWith(pool),
   };
 }
