@@ -76,6 +76,11 @@ function parseSeriesInput(clubId: string, raw: unknown) {
   const beyond = outer.data.skipWeeks.find((week) => week > outer.data.weeks);
   if (beyond !== undefined) throw new RequestError(400, "Some fields need attention.", { skipWeeks: `Week ${beyond} is not in a ${outer.data.weeks}-week series.` });
   const skip = new Set(outer.data.skipWeeks);
+  // A repeated week is refused rather than merged (#56): it usually means a form sent the wrong list.
+  if (skip.size < outer.data.skipWeeks.length) {
+    const repeated = outer.data.skipWeeks.find((week, index) => outer.data.skipWeeks.indexOf(week) !== index);
+    throw new RequestError(400, "Some fields need attention.", { skipWeeks: `Week ${repeated} is listed more than once.` });
+  }
   if (skip.size >= outer.data.weeks) throw new RequestError(400, "Some fields need attention.", { skipWeeks: "Keep at least one week." });
   return { base: base.data, weeks: outer.data.weeks, skip };
 }
