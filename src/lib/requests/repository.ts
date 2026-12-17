@@ -55,6 +55,13 @@ export function toRequest(row: Row): EventRequest {
   };
 }
 
+export interface SubmissionRepository {
+  findForClub(clubId: string, requestId: string): Promise<EventRequest | null>;
+  venueSeats(venueId: string): Promise<number | null>;
+  /** Move the request from `fromState` to submitted, with its history row; null if it moved meanwhile. */
+  markSubmitted(caller: Caller, requestId: string, fromState: RequestState): Promise<EventRequest>;
+}
+
 export interface RequestRepository {
   venueExists(venueId: string): Promise<boolean>;
   createDraft(caller: Caller, input: RequestInput): Promise<EventRequest>;
@@ -73,6 +80,44 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
     throw error;
   } finally {
     client.release();
+  }
+}
+
+export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
+  return {
+    async findForClub(clubId, requestId) {
+      const result = await pool.query<Row>(`select ${COLUMNS} from event_request where id = $1 and club_id = $2`, [requestId, clubId]);
+      return result.rows[0] ? toRequest(result.rows[0]) : null;
+    },
+
+    async venueSeats(venueId) {
+      const result = await pool.query<{ seats: number }>("select seats from venue where id = $1", [venueId]);
+      return result.rows[0]?.seats ?? null;
+    },
+
+    markSubmitted(caller, requestId, fromState) {
+      return inTransaction(pool, async (client) => {
+        const updated = await client.query<Row>(
+          `update event_request set state = 'submitted', updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
+          [requestId, fromState],
+        );
+        if (!updated.rows[0]) throw new StateChanged();
+        await client.query("insert into request_event (request_id, actor_id, from_state, to_state) values ($1, $2, $3, 'submitted')", [
+          requestId,
+          caller.userId,
+          fromState,
+        ]);
+        return toRequest(updated.rows[0]);
+      });
+    },
+  };
+}
+
+/** Another change reached the request between reading and writing it. */
+export class StateChanged extends Error {
+  constructor() {
+    super("The request changed while it was being submitted.");
+    this.name = "StateChanged";
   }
 }
 

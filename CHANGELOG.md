@@ -23,3 +23,4 @@ under a new version heading with the date.
 - Sprint 1 plan (#36).
 - Field rules for event requests as a shared schema, with one message per field; routes start using it in #5 (REQ-026, #37).
 - Organisers can save a draft request and list their club's requests, page by page; the first database migration and `npm run db:migrate` (REQ-002, #38).
+- Organisers can submit a draft; requests inside the notice period (7 days, 14 with outside guests) and audiences larger than the venue's seats are refused (REQ-003, REQ-005, #39).

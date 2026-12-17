@@ -7,6 +7,7 @@ import { parseRequestInput } from "@/lib/requests/rules";
 // rules (REQ-026) now; the timing rules (notice, venue clash, capacity) bind at submission (#6, #7).
 
 export const PAGE_SIZE_MAX = 50;
+export const PAGE_SIZE_DEFAULT = 20;
 
 export async function createDraft(caller: Caller, raw: unknown, repo: RequestRepository): Promise<EventRequest> {
   if (caller.role !== "organiser" || !caller.clubId) throw new RequestError(403, "Only a club's organiser can create a request.");
@@ -36,7 +37,7 @@ export function readPage(params: URLSearchParams): { page: number; pageSize: num
     return WHOLE.test(raw) && Number(raw) <= max ? Number(raw) : null;
   };
   const page = read("page", 1, PAGE_MAX);
-  const pageSize = read("pageSize", 20, PAGE_SIZE_MAX);
+  const pageSize = read("pageSize", PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX);
   const fields: Record<string, string> = {};
   if (page === null) fields.page = `page must be a whole number from 1 to ${PAGE_MAX}.`;
   if (pageSize === null) fields.pageSize = `pageSize must be a whole number from 1 to ${PAGE_SIZE_MAX}.`;
