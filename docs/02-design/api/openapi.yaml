@@ -1,60 +1,404 @@
 openapi: 3.1.0
 info:
-  title: Your project API
-  version: 0.1.0
-  summary: The contract for every HTTP endpoint your application serves.
+  title: Campus Event Office API
+  version: 0.2.0
+  summary: The contract for every HTTP endpoint the Campus Event Office application serves.
   description: |
-    Reviewed at gate G2 and kept current with the code. Add every path your
-    application serves, with request bodies, responses (including errors) and
-    the role each one requires. Validate this file in the Swagger Editor
-    (https://editor.swagger.io/) before you commit it.
+    Reviewed at gate G2 and kept current with the code. Every endpoint except
+    /health and /api/public/events needs a signed-in session; the role each one
+    requires is in its description. Errors share the Error schema.
   license:
     name: MIT
     identifier: MIT
 servers:
   - url: http://localhost:3000
     description: Local development
+tags:
+  - name: operations
+  - name: requests
+  - name: approvals
+  - name: venues
+  - name: public
 paths:
   /health:
     get:
       operationId: getHealth
       summary: Report that the application is running and which commit it runs
-      description: |
-        Used by the program's deployment gate, which fetches it over HTTPS and
-        compares `commit` with the submitted commit. Needs no sign-in.
-      tags:
-        - operations
+      tags: [operations]
       security: []
       responses:
         "200":
           description: The application is running.
-          headers:
-            Cache-Control:
-              description: Always `no-store`, so the answer is never cached.
-              schema:
-                type: string
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Health"
-              example:
-                status: ok
-                commit: 3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39
+                type: object
+                required: [status, commit]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  commit: { type: string }
+  /api/requests:
+    get:
+      operationId: listRequests
+      summary: List the requests the caller may see (own club, or waiting at the caller's step)
+      tags: [requests]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: state
+          in: query
+          schema: { $ref: "#/components/schemas/RequestState" }
+        - name: venueId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: One page of requests.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestPage" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
+    post:
+      operationId: createDraft
+      summary: Save a draft request (organiser)
+      tags: [requests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequestInput" }
+      responses:
+        "201":
+          description: The draft was saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventRequest" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/requests/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getRequest
+      summary: One request with its history (organiser of the club, or an approver at its step)
+      tags: [requests]
+      responses:
+        "200":
+          description: The request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventRequestDetail" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: editRequest
+      summary: Edit a draft or a request with changes requested (organiser); a date, time or venue change clears approvals
+      tags: [requests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequestInput" }
+      responses:
+        "200":
+          description: The edited request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventRequest" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/requests/{id}/transitions:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: transitionRequest
+      summary: Move a request through the workflow (submit, approve, clear, send back, reject, cancel)
+      description: |
+        Who may act is decided by the domain layer from the request's state, its
+        venue and the caller's role (see srs.md, Workflow states). A move that is
+        not allowed returns 409 with the role that may act next.
+      tags: [approvals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransitionInput" }
+      responses:
+        "200":
+          description: The request in its new state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventRequest" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/requests/{id}/copy:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: copyRequest
+      summary: Copy a rejected request into a new draft (organiser)
+      tags: [requests]
+      responses:
+        "201":
+          description: The new draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/waiting:
+    get:
+      operationId: listWaiting
+      summary: Requests waiting, grouped by step, oldest first (events office; approvers see their own step)
+      tags: [approvals]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Waiting requests with how long each has waited.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestPage" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/calendar:
+    get:
+      operationId: getCalendar
+      summary: Approved events of one week (any signed-in user)
+      tags: [public]
+      parameters:
+        - name: week
+          in: query
+          required: true
+          description: "Monday of the week, YYYY-MM-DD."
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Approved events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PublicEvent" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
+  /api/public/events:
+    get:
+      operationId: listPublicEvents
+      summary: Approved events of the next 30 days for the college website (no sign-in)
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: Approved events only; never waiting or rejected requests, guests or coordinators.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PublicEvent" }
+  /api/venues:
+    get:
+      operationId: listVenues
+      summary: The bookable venues with their seats (any signed-in user)
+      tags: [venues]
+      responses:
+        "200":
+          description: Venues.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Venue" }
+  /api/venues/{venueId}/blocks:
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: blockVenue
+      summary: Block a venue for a date range with a reason (events office)
+      tags: [venues]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to, reason]
+              properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "201": { description: The venue is blocked. }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/estate/next-day:
+    get:
+      operationId: getNextDayList
+      summary: Tomorrow's approved events per venue with times and equipment (estate office, events office)
+      tags: [venues]
+      responses:
+        "200":
+          description: The next-day list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [venue, events]
+                  properties:
+                    venue: { type: string }
+                    events:
+                      type: array
+                      items: { $ref: "#/components/schemas/PublicEvent" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: authjs.session-token
+  parameters:
+    RequestId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+  responses:
+    Invalid:
+      description: A field broke a rule; each error names its field.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorised:
+      description: Not signed in.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Signed in, but this role may not do this.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No such request, or not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: The venue is taken, the club has 5 requests waiting, or the move is not allowed in this state.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
-    Health:
+    RequestState:
+      type: string
+      enum: [draft, submitted, department_approved, security_cleared, approved, changes_requested, rejected, cancelled]
+    RequestInput:
       type: object
-      required:
-        - status
-        - commit
+      required: [clubId, venueId, title, description, eventDate, startsAt, endsAt, attendance, outsideGuests]
       properties:
-        status:
-          type: string
-          const: ok
-        commit:
-          type: string
-          description: The Git commit the deployment was built from, or `unknown`.
-      additionalProperties: true
-tags:
-  - name: operations
-    description: Endpoints for running and monitoring the application.
+        clubId: { type: string, format: uuid }
+        venueId: { type: string, format: uuid }
+        title: { type: string, minLength: 5, maxLength: 100 }
+        description: { type: string, minLength: 50, maxLength: 1000 }
+        eventDate: { type: string, format: date }
+        startsAt: { type: string, pattern: "^([01][0-9]|2[0-2]):[0-5][0-9]$", description: "Between 07:00 and 22:00." }
+        endsAt: { type: string, pattern: "^([01][0-9]|2[0-2]):[0-5][0-9]$", description: "After startsAt, at most 22:00." }
+        attendance: { type: integer, minimum: 1 }
+        outsideGuests: { type: integer, minimum: 0 }
+        coordinatorEmail: { type: string, format: email, pattern: "@netravati\\.example$" }
+        equipment:
+          type: array
+          items:
+            type: object
+            required: [item, quantity]
+            properties:
+              item: { type: string, enum: [projector, microphone, stage_lighting] }
+              quantity: { type: integer, minimum: 1, maximum: 4 }
+    TransitionInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [submit, approve, clear, send_back, reject, cancel] }
+        comment: { type: string, maxLength: 1000, description: "Required for send_back; at least 20 characters for reject." }
+        conditions: { type: string, maxLength: 500, description: "Security conditions, for clear." }
+    EventRequest:
+      allOf:
+        - $ref: "#/components/schemas/RequestInput"
+        - type: object
+          required: [id, state, needsSecurity, lateCancellation]
+          properties:
+            id: { type: string, format: uuid }
+            state: { $ref: "#/components/schemas/RequestState" }
+            needsSecurity: { type: boolean }
+            securityConditions: { type: [string, "null"] }
+            lateCancellation: { type: boolean }
+    EventRequestDetail:
+      allOf:
+        - $ref: "#/components/schemas/EventRequest"
+        - type: object
+          required: [history]
+          properties:
+            history:
+              type: array
+              items:
+                type: object
+                required: [toState, actor, at]
+                properties:
+                  fromState: { type: [string, "null"] }
+                  toState: { $ref: "#/components/schemas/RequestState" }
+                  actor: { type: string }
+                  comment: { type: [string, "null"] }
+                  at: { type: string, format: date-time }
+    RequestPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/EventRequest" }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    PublicEvent:
+      type: object
+      required: [title, club, venue, date, startsAt, endsAt]
+      properties:
+        title: { type: string }
+        club: { type: string }
+        venue: { type: string }
+        date: { type: string, format: date }
+        startsAt: { type: string }
+        endsAt: { type: string }
+    Venue:
+      type: object
+      required: [id, name, seats, kind]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        seats: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [shared, department_classroom] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+security:
+  - session: []
