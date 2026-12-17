@@ -4,12 +4,16 @@
 
 export const VENUE_TIME_ZONE = "Asia/Kolkata";
 
-/**
- * The SQL expression for a slot. Each argument is an SQL expression written in this codebase (a
- * column name or a `$n` placeholder), never a value from a request: values always travel as
- * query parameters.
- */
-export function slotRangeSql(date: string, startsAt: string, endsAt: string, gapMinutes: string): string {
+// The only expressions a slot may be built from: the stored row's columns (submission) or the
+// series preview's placeholders. The compiler refuses anything else, so a value from a request can
+// never be spliced into the SQL; values always travel as query parameters.
+type SlotDate = "event_date" | "$2::date";
+type SlotStart = "starts_at" | "$3::time";
+type SlotEnd = "ends_at" | "$4::time";
+type SlotGap = "$3" | "$5";
+
+/** The SQL expression for a slot, from columns or placeholders only. */
+export function slotRangeSql(date: SlotDate, startsAt: SlotStart, endsAt: SlotEnd, gapMinutes: SlotGap): string {
   return (
     `tstzrange((${date} + ${startsAt}) at time zone '${VENUE_TIME_ZONE}', ` +
     `(${date} + ${endsAt} + make_interval(mins => ${gapMinutes})) at time zone '${VENUE_TIME_ZONE}', '[)')`

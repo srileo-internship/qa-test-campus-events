@@ -82,8 +82,18 @@ describe("previewing a series (REQ-029)", () => {
     await expect(previewSeries(organiser, { weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({ fields: { request: "Send the event's details as the request." } });
   });
 
+  it("refuses a venue that cannot be found, on request.venueId, without checking any week", async () => {
+    const repo = { ...fakeRepo(), venueSeats: vi.fn(async () => null) };
+    await expect(previewSeries(organiser, { request: base, weeks: 2 }, repo, TODAY)).rejects.toMatchObject({
+      status: 400,
+      fields: { "request.venueId": "This venue is not available. Choose a venue from the list." },
+    });
+    expect(repo.slotTaken).not.toHaveBeenCalled();
+  });
+
   it("refuses more people than the venue seats, once for the series", async () => {
     await expect(previewSeries(organiser, { request: { ...base, attendance: 121 }, weeks: 2 }, fakeRepo(), TODAY)).rejects.toMatchObject({
+      status: 400,
       fields: { "request.attendance": "This venue seats 120; expected attendance cannot be higher." },
     });
   });

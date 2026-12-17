@@ -30,7 +30,6 @@ export function collegeToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-/** The fields of a stored request that the field rules check (everything but its id and state). */
 /**
  * REQ-005 for a single request and for a series: the venue must exist and seat everyone. Fail
  * closed: a venue that cannot be found is a refusal, never "no limit". The caller decides the
