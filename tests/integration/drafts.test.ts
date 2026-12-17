@@ -97,4 +97,24 @@ describe.skipIf(!process.env.DATABASE_URL)("saving and listing drafts against Po
   it("lets the database refuse an end time that is not after the start", async () => {
     await expect(insertRaw("Valid title", "d".repeat(50), "18:00", "18:00")).rejects.toThrow(/check constraint/);
   });
+
+  it("filters the club's list by state and by venue, together or alone (#52)", async () => {
+    const room = await getPool().query<{ id: string }>("insert into venue (name, kind, seats) values ($1, 'shared', 40) returning id", [`Room ${Math.random().toString(36).slice(2, 8)}`]);
+    const inRoom = await (await post(clubA, { ...draft("Filter check in the room"), venueId: room.rows[0].id })).json();
+    const submitted = await (await post(clubA, draft("Filter check submitted"))).json();
+    await getPool().query("update event_request set state = 'submitted' where id = $1", [submitted.id]);
+    const ids = async (query: string) => ((await (await list(clubA, query)).json()).items as { id: string }[]).map((item) => item.id);
+    expect(await ids("state=submitted")).toEqual([submitted.id]);
+    expect(await ids(`venueId=${room.rows[0].id}`)).toEqual([inRoom.id]);
+    expect(await ids(`state=submitted&venueId=${room.rows[0].id}`)).toEqual([]);
+    expect((await (await list(clubA, "state=submitted")).json()).total).toBe(1);
+  });
+
+  it("returns needsSecurity and lateCancellation on every item, as the contract requires (#53)", async () => {
+    const late = await (await post(clubA, { ...draft("Evening rehearsal"), endsAt: "20:30" })).json();
+    expect(late).toMatchObject({ needsSecurity: true, lateCancellation: false });
+    const items = (await (await list(clubA, "pageSize=50")).json()).items as { id: string; needsSecurity: boolean; lateCancellation: boolean }[];
+    expect(items.find((item) => item.id === late.id)).toMatchObject({ needsSecurity: true, lateCancellation: false });
+    expect(items.every((item) => typeof item.needsSecurity === "boolean" && item.lateCancellation === false)).toBe(true);
+  });
 });

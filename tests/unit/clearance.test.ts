@@ -12,6 +12,7 @@ const lateEvent: EventRequest = {
   id: ID, state: "department_approved", clubId: "6f1c9d2e-1b7a-4c3e-9a51-2d8f0e4b7c11", venueId: "0a2b4c6d-8e0f-4a1b-9c3d-5e7f9a1b3c5d",
   title: "Cultural night", description: "An evening of music and dance by the cultural club with a guest band.",
   eventDate: "2027-01-20", startsAt: "18:00", endsAt: "21:00", attendance: 150, outsideGuests: 4,
+  needsSecurity: true, lateCancellation: false,
 };
 const ownRoom: VenueOwnership = { kind: "department_classroom", departmentId: DEPT };
 const hall: VenueOwnership = { kind: "shared", departmentId: null };

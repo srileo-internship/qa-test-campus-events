@@ -2,23 +2,40 @@ import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
 import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
 import type { SeriesRepository } from "@/lib/requests/series";
-import type { VenueKind, VenueOwnership } from "@/lib/requests/workflow";
+import { needsSecurity, type VenueKind, type VenueOwnership } from "@/lib/requests/workflow";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
 
-export type RequestState =
-  | "draft"
-  | "submitted"
-  | "department_approved"
-  | "security_cleared"
-  | "approved"
-  | "changes_requested"
-  | "rejected"
-  | "cancelled";
+/** Every state, in workflow order (srs.md, Workflow states); the database check lists the same. */
+export const REQUEST_STATES = [
+  "draft",
+  "submitted",
+  "department_approved",
+  "security_cleared",
+  "approved",
+  "changes_requested",
+  "rejected",
+  "cancelled",
+] as const;
+
+export type RequestState = (typeof REQUEST_STATES)[number];
 
 export interface EventRequest extends RequestInput {
   id: string;
   state: RequestState;
+  /** Derived from the request with the X2 rule (workflow.ts), so it can never disagree with routing. */
+  needsSecurity: boolean;
+  /**
+   * Always false in this release: cancelling (REQ-014) is not built (#58 and the sprint 3 plan), so
+   * no request can be cancelled late. The column arrives with cancellation.
+   */
+  lateCancellation: boolean;
+}
+
+/** Optional filters on a club's list (openapi.yaml, listRequests). */
+export interface ListFilter {
+  state?: RequestState;
+  venueId?: string;
 }
 
 interface Row {
@@ -59,6 +76,8 @@ export function toRequest(row: Row): EventRequest {
     outsideGuests: row.outside_guests,
     ...(row.coordinator_email ? { coordinatorEmail: row.coordinator_email } : {}),
     state: row.state,
+    needsSecurity: needsSecurity({ endsAt: row.ends_at, outsideGuests: row.outside_guests, attendance: row.attendance }),
+    lateCancellation: false,
   };
 }
 
@@ -87,7 +106,7 @@ export interface ClearanceRepository {
 export interface RequestRepository {
   venueExists(venueId: string): Promise<boolean>;
   createDraft(caller: Caller, input: RequestInput): Promise<EventRequest>;
-  listForClub(clubId: string, page: { page: number; pageSize: number }): Promise<{ items: EventRequest[]; total: number }>;
+  listForClub(clubId: string, page: { page: number; pageSize: number }, filter?: ListFilter): Promise<{ items: EventRequest[]; total: number }>;
 }
 
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -200,14 +219,17 @@ export function sqlRequestRepository(pool: Pool): RequestRepository {
       });
     },
 
-    async listForClub(clubId, { page, pageSize }) {
+    async listForClub(clubId, { page, pageSize }, filter = {}) {
+      // A missing filter is passed as null, so one parameterised query serves every combination.
+      const where = "club_id = $1 and ($2::text is null or state = $2) and ($3::uuid is null or venue_id = $3)";
+      const params = [clubId, filter.state ?? null, filter.venueId ?? null];
       const [items, count] = await Promise.all([
-        pool.query<Row>(`select ${COLUMNS} from event_request where club_id = $1 order by created_at desc, id limit $2 offset $3`, [
-          clubId,
+        pool.query<Row>(`select ${COLUMNS} from event_request where ${where} order by created_at desc, id limit $4 offset $5`, [
+          ...params,
           pageSize,
           (page - 1) * pageSize,
         ]),
-        pool.query<{ total: number }>("select count(*)::int as total from event_request where club_id = $1", [clubId]),
+        pool.query<{ total: number }>(`select count(*)::int as total from event_request where ${where}`, params),
       ]);
       return { items: items.rows.map(toRequest), total: count.rows[0].total };
     },
