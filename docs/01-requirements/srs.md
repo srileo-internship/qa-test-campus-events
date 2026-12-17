@@ -324,6 +324,15 @@ Acceptance criteria:
 - Given a request waiting at my step, when I send it back with the comment "Add the faculty coordinator", then it moves to changes requested and the organiser sees my comment.
 - Given a request waiting at another approver's step, when I try to send it back, then it is refused.
 - Given an empty comment, when I send a request back, then it is refused with a message next to the comment field.
+REQ-029 · As an organiser, I want to request the same venue and time every week for up to 8 weeks as one request with one set of approvals, so that a weekly club meeting does not need eight forms.
+
+Priority: must · Source: change request CR-001 (#42)
+
+Acceptance criteria:
+
+- Given a free venue on every week, when I ask for 8 weekly meetings, then the preview shows 8 free weeks and I can submit them as one series.
+- Given one week that clashes with another booking, when I preview, then that week is marked taken and I can skip it; when I submit without skipping it, then that week is refused and the others are not saved either.
+- Given 9 weeks, when I preview, then it is refused: a series has at most 8 weeks.
 
 ## Quality requirements
 
@@ -349,6 +358,9 @@ Acceptance criteria:
 - A4 · The priorities in this document are the ones the client meant. Check with Ms Raghavan at the start of phase 2; a "should" that is really a "must" moves into sprint 1.
 - A6 · Approvers' waiting lists and request pages need no faster target than QR-001. Not discussed with the client; to confirm at the first phase 2 meeting. If they need more, a quality requirement for those pages is added.
 - A7 · College staff and students all have Google accounts on @netravati.example (ADR-0003). Check with Ms Raghavan in phase 2; if not, sign-in changes to email links.
+- A8 · A change to one week of a series resets approval for that week only (CR-001, C1).
+- A9 · A series counts as one request towards the limit of 5 waiting per club (CR-001, C4).
+- A10 · A venue block added after approval flags the weeks it covers to the club, the estate office and the events office (CR-001, C5).
 - A5 · Emails can be sent from a free service within its daily limit (about 60 requests a month means a few hundred emails). Check the provider's limit in phase 2; if too low, emails become a daily digest. This is the weakest assumption.
 
 ## Exclusions
