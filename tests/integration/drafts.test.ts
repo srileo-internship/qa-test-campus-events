@@ -60,24 +60,41 @@ describe.skipIf(!process.env.DATABASE_URL)("saving and listing drafts against Po
     expect(history.rows).toEqual([{ from_state: null, to_state: "draft", actor_id: clubA.userId }]);
   });
 
-  it("pages the club's own requests and shows another club none of them", async () => {
+  it("pages the club's own requests without repeating or losing one", async () => {
     await post(clubA, draft("Second meeting"));
     await post(clubA, draft("Third meeting"));
-    const firstPage = await (await list(clubA, "page=1&pageSize=2")).json();
-    expect(firstPage.items).toHaveLength(2);
-    expect(firstPage.total).toBeGreaterThanOrEqual(3);
+    const pageOne = await (await list(clubA, "page=1&pageSize=2")).json();
+    const pageTwo = await (await list(clubA, "page=2&pageSize=2")).json();
+    const pastEnd = await (await list(clubA, "page=3&pageSize=2")).json();
+    const ids = (page: { items: { id: string }[] }) => page.items.map((item) => item.id);
+    expect(pageOne.total).toBe(3);
+    expect(ids(pageOne)).toHaveLength(2);
+    expect(ids(pageTwo)).toHaveLength(1);
+    expect(ids(pageOne).filter((id: string) => ids(pageTwo).includes(id))).toEqual([]);
+    expect(pastEnd.items).toEqual([]);
+  });
+
+  it("shows another club none of the club's requests", async () => {
     const other = await (await list(clubB, "")).json();
     expect(other.items.map((item: { clubId: string }) => item.clubId)).not.toContain(clubAId);
   });
 
-  it("lets the database refuse what the schema refuses, as a second line of defence", async () => {
-    await expect(
-      getPool().query("insert into event_request (club_id, venue_id, title, description, event_date, starts_at, ends_at, attendance, outside_guests, created_by) values ($1, $2, 'Shrt', $3, '2027-01-20', '16:00', '18:00', 1, 0, $4)", [
-        clubAId,
-        venueId,
-        "d".repeat(50),
-        clubA.userId,
-      ]),
-    ).rejects.toThrow(/check constraint/);
+  const insertRaw = (title: string, description: string, startsAt: string, endsAt: string) =>
+    getPool().query(
+      "insert into event_request (club_id, venue_id, title, description, event_date, starts_at, ends_at, attendance, outside_guests, created_by) values ($1, $2, $3, $4, '2027-01-20', $5, $6, 1, 0, $7)",
+      [clubAId, venueId, title, description, startsAt, endsAt, clubA.userId],
+    );
+
+  it("lets the database refuse a 4-character title, as a second line of defence", async () => {
+    await expect(insertRaw("Shrt", "d".repeat(50), "16:00", "18:00")).rejects.toThrow(/check constraint/);
+  });
+
+  it("lets the database refuse a 49-character description and accept 50", async () => {
+    await expect(insertRaw("Valid title", "d".repeat(49), "16:00", "18:00")).rejects.toThrow(/check constraint/);
+    await expect(insertRaw("Valid title", "d".repeat(50), "16:00", "18:00")).resolves.toBeDefined();
+  });
+
+  it("lets the database refuse an end time that is not after the start", async () => {
+    await expect(insertRaw("Valid title", "d".repeat(50), "18:00", "18:00")).rejects.toThrow(/check constraint/);
   });
 });

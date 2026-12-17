@@ -52,7 +52,8 @@ create table event_request (
 );
 create index event_request_club_idx on event_request (club_id, created_at desc);
 
--- Append-only history (QR-006): every change of state, who made it and when.
+-- History (QR-006): every change of state, who made it and when. The application only inserts
+-- here; enforcing append-only in the database is planned with the retention job (sprint 2).
 create table request_event (
   id bigint generated always as identity primary key,
   request_id uuid not null references event_request (id),

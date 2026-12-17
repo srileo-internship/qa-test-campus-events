@@ -17,7 +17,9 @@ async function respond(work: () => Promise<Response>): Promise<Response> {
     return await work();
   } catch (error) {
     if (error instanceof RequestError) return errorResponse(error.status, error.message, error.fields);
-    console.error("requests API failed", error);
+    // Log the event and the error's code only: a database error can carry the values it failed on.
+    const code = (error as { code?: unknown }).code;
+    console.error(JSON.stringify({ event: "requests_api_failed", code: typeof code === "string" ? code : "unknown" }));
     return errorResponse(500, "Something went wrong. Try again in a minute.");
   }
 }

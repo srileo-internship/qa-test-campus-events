@@ -21,18 +21,26 @@ export async function createDraft(caller: Caller, raw: unknown, repo: RequestRep
   return repo.createDraft(caller, parsed.value);
 }
 
-/** Read and check the page and pageSize query parameters (1-based, at most 50 a page). */
+export const PAGE_MAX = 10_000;
+const WHOLE = /^[1-9][0-9]{0,4}$/;
+
+/**
+ * Read and check the page and pageSize query parameters (1-based, at most 50 a page). Only plain
+ * whole numbers pass: "", "1e2" and "0x10" are refused, and page is bounded so the offset can
+ * never overflow in the database.
+ */
 export function readPage(params: URLSearchParams): { page: number; pageSize: number } {
-  const read = (name: string, fallback: number) => {
-    const value = params.get(name);
-    return value === null ? fallback : Number(value);
+  const read = (name: string, fallback: number, max: number) => {
+    const raw = params.get(name);
+    if (raw === null) return fallback;
+    return WHOLE.test(raw) && Number(raw) <= max ? Number(raw) : null;
   };
-  const page = read("page", 1);
-  const pageSize = read("pageSize", 20);
+  const page = read("page", 1, PAGE_MAX);
+  const pageSize = read("pageSize", 20, PAGE_SIZE_MAX);
   const fields: Record<string, string> = {};
-  if (!Number.isInteger(page) || page < 1) fields.page = "page must be a whole number from 1.";
-  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > PAGE_SIZE_MAX) fields.pageSize = `pageSize must be a whole number from 1 to ${PAGE_SIZE_MAX}.`;
-  if (Object.keys(fields).length) throw new RequestError(400, "The paging parameters are not valid.", fields);
+  if (page === null) fields.page = `page must be a whole number from 1 to ${PAGE_MAX}.`;
+  if (pageSize === null) fields.pageSize = `pageSize must be a whole number from 1 to ${PAGE_SIZE_MAX}.`;
+  if (page === null || pageSize === null) throw new RequestError(400, "The paging parameters are not valid.", fields);
   return { page, pageSize };
 }
 

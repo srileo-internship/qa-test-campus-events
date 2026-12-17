@@ -39,10 +39,20 @@ describe("saving a draft (REQ-002)", () => {
     expect(repo.createDraft).toHaveBeenCalledWith(organiser, input);
   });
 
-  it("refuses another club's request, a non-organiser and an unknown venue, without saving", async () => {
-    const repo = fakeRepo({ venueExists: vi.fn(async () => false) });
+  it("refuses a draft for another club, without saving", async () => {
+    const repo = fakeRepo();
     await expect(createDraft(organiser, { ...input, clubId: OTHER_CLUB }, repo)).rejects.toMatchObject({ status: 403, fields: { clubId: "Choose your own club." } });
+    expect(repo.createDraft).not.toHaveBeenCalled();
+  });
+
+  it("refuses a draft from a role that is not an organiser, without saving", async () => {
+    const repo = fakeRepo();
     await expect(createDraft({ userId: "u-2", role: "security" }, input, repo)).rejects.toMatchObject({ status: 403 });
+    expect(repo.createDraft).not.toHaveBeenCalled();
+  });
+
+  it("refuses a draft for a venue that does not exist, without saving", async () => {
+    const repo = fakeRepo({ venueExists: vi.fn(async () => false) });
     await expect(createDraft(organiser, input, repo)).rejects.toMatchObject({ status: 400, fields: { venueId: "Choose a venue from the list." } });
     expect(repo.createDraft).not.toHaveBeenCalled();
   });
@@ -61,10 +71,20 @@ describe("paging parameters", () => {
     expect(readPage(new URLSearchParams("page=3&pageSize=50"))).toEqual({ page: 3, pageSize: 50 });
   });
 
-  it("refuses page 0, a fraction and a page size over 50", () => {
-    expect(() => readPage(new URLSearchParams("page=0"))).toThrow(expect.objectContaining({ fields: { page: "page must be a whole number from 1." } }));
-    expect(() => readPage(new URLSearchParams("page=1.5"))).toThrow(expect.objectContaining({ status: 400 }));
-    expect(() => readPage(new URLSearchParams("pageSize=51"))).toThrow(expect.objectContaining({ fields: { pageSize: "pageSize must be a whole number from 1 to 50." } }));
+  it.each(["0", "1.5", "", "1e2", "0x10", " 2", "-1", "10001", "1000000000000000000"])("refuses page=%j with a message on page", (value) => {
+    expect(() => readPage(new URLSearchParams({ page: value }))).toThrow(
+      expect.objectContaining({ status: 400, fields: { page: "page must be a whole number from 1 to 10000." } }),
+    );
+  });
+
+  it.each(["0", "51", "", "2e1"])("refuses pageSize=%j with a message on pageSize", (value) => {
+    expect(() => readPage(new URLSearchParams({ pageSize: value }))).toThrow(
+      expect.objectContaining({ fields: { pageSize: "pageSize must be a whole number from 1 to 50." } }),
+    );
+  });
+
+  it("accepts the largest page", () => {
+    expect(readPage(new URLSearchParams("page=10000"))).toEqual({ page: 10000, pageSize: 20 });
   });
 });
 
@@ -93,12 +113,35 @@ describe("/api/requests handlers", () => {
     expect((await refused.json()).fields).toEqual({ clubId: "Choose your own club." });
   });
 
+  it("answers 401 to a list request without a signed-in caller", async () => {
+    const response = await getRequests({ getCaller: async () => null, repo: fakeRepo() })(new Request("http://local/api/requests"));
+    expect(response.status).toBe(401);
+  });
+
+  it("answers 403 to a list request from a role that is not an organiser", async () => {
+    const response = await getRequests({ getCaller: async () => ({ userId: "u-3", role: "events_office" }), repo: fakeRepo() })(new Request("http://local/api/requests"));
+    expect(response.status).toBe(403);
+  });
+
+  it("answers 400 with the field message for page=0", async () => {
+    const response = await getRequests({ getCaller: async () => organiser, repo: fakeRepo() })(new Request("http://local/api/requests?page=0"));
+    expect(response.status).toBe(400);
+    expect((await response.json()).fields).toEqual({ page: "page must be a whole number from 1 to 10000." });
+  });
+
+  it("answers 400 with the field message for pageSize=51", async () => {
+    const response = await getRequests({ getCaller: async () => organiser, repo: fakeRepo() })(new Request("http://local/api/requests?pageSize=51"));
+    expect(response.status).toBe(400);
+    expect((await response.json()).fields).toEqual({ pageSize: "pageSize must be a whole number from 1 to 50." });
+  });
+
   it("hides an unexpected failure behind a 500 without internal details", async () => {
     const repo = fakeRepo({ listForClub: vi.fn(async () => { throw new Error("connection refused at 10.0.0.5"); }) });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await getRequests({ getCaller: async () => organiser, repo })(new Request("http://local/api/requests"));
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain("10.0.0.5");
+    expect(error.mock.calls.flat().join(" ")).not.toContain("10.0.0.5");
     error.mockRestore();
   });
 });

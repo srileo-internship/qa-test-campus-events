@@ -57,7 +57,9 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RequestPage" }
+        "400": { $ref: "#/components/responses/Invalid" }
         "401": { $ref: "#/components/responses/Unauthorised" }
+        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createDraft
       summary: Save a draft request (organiser)
@@ -272,7 +274,7 @@ components:
     Page:
       name: page
       in: query
-      schema: { type: integer, minimum: 1, default: 1 }
+      schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
     PageSize:
       name: pageSize
       in: query

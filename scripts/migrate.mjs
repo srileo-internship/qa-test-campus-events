@@ -9,11 +9,12 @@ const folder = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "migrat
 
 /** @param {import("pg").Pool} pool */
 export async function migrate(pool) {
-  await pool.query("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
-  // One runner at a time, so two test files or two deploys cannot apply the same file twice.
+  // One runner at a time, so two test files or two deploys cannot apply the same file twice. The
+  // lock is taken first, so it also covers creating the bookkeeping table.
   const client = await pool.connect();
   try {
     await client.query("select pg_advisory_lock(hashtext('schema_migrations'))");
+    await client.query("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
     const done = new Set((await client.query("select name from schema_migrations")).rows.map((row) => row.name));
     for (const name of readdirSync(folder).filter((file) => file.endsWith(".sql")).sort()) {
       if (done.has(name)) continue;

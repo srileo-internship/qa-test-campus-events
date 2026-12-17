@@ -7,7 +7,7 @@ Purpose: every requirement traced to the design that satisfies it, the code that
 | Requirement           | Planned sprint | Design                     | Code | Test |
 | --------------------- | -------------- | -------------------------- | ---- | ---- |
 | REQ-001 To sign in with my college email address | Sprint 1 | Auth.js Google, app_user, ADR-0003 | Planned: Sprint 1 | Unit and integration |
-| REQ-002 To save a draft request with the event's details | Sprint 1 | POST /api/requests, event_request, Request form | src/lib/requests/drafts.ts, repository.ts, src/app/api/requests/route.ts | tests/unit/drafts.test.ts, tests/integration/drafts.test.ts |
+| REQ-002 To save a draft request with the event's details | Sprint 1 | POST /api/requests, event_request, Request form | Partial: API in src/lib/requests/drafts.ts, repository.ts, src/app/api/requests/route.ts; the Request form screen comes with sign-in (#4) in sprint 2 | tests/unit/drafts.test.ts, tests/integration/drafts.test.ts |
 | REQ-003 To submit my draft for approval | Sprint 1 | POST /api/requests/{id}/transitions (submit), domain notice rule | Planned: Sprint 1 | Unit and integration |
 | REQ-004 My venue and time to be held as soon as I submit | Sprint 1 | event_request.slot exclusion constraint, ADR-0004 | Planned: Sprint 1 | Unit and integration |
 | REQ-005 Expected attendance to fit the venue | Sprint 1 | venue.seats, domain capacity rule | Planned: Sprint 1 | Unit and integration |
