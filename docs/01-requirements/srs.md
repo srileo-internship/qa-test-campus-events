@@ -17,26 +17,41 @@ The first release covers:
 
 ### Roles and permissions
 
-| Role | May | May not |
-| ---- | --- | ------- |
-| Organiser (one club) | create, edit, submit, cancel and copy their club's requests; see their club's requests and the calendar | see other clubs' waiting requests; approve anything |
-| Department approver (one department) | approve, reject or send back requests from their department's clubs; approve several at once is not in scope | see or act on another department's requests |
-| Security | clear with conditions, reject or send back requests that need clearance | act on requests that do not need clearance |
-| Events office | final approval for shared venues; approve on a department's behalf after 3 working days; cancel approved events; block venues; see every waiting request | edit a club's request |
-| College website (no sign-in) | read approved events of the next 30 days | read anything else |
+| Role | May | May not | Stories |
+| ---- | --- | ------- | ------- |
+| Organiser (one club) | create, edit, submit, cancel and copy their club's requests; see their club's requests and the calendar | see other clubs' waiting requests; approve anything | REQ-001 to REQ-005, REQ-011, REQ-014, REQ-015, REQ-023, REQ-026, REQ-027 |
+| Department approver (one department) | approve, reject or send back requests from their department's clubs; approving several at once is excluded (see Exclusions) | see or act on another department's requests | REQ-006, REQ-012, REQ-013 |
+| Security | clear with conditions, reject or send back requests that need clearance | act on requests that do not need clearance | REQ-007, REQ-008, REQ-009 |
+| Events office | final approval for shared venues; approve on a department's behalf after 3 working days; cancel approved events; block venues; see every waiting request | edit a club's request | REQ-010, REQ-016, REQ-019 to REQ-022, REQ-024 |
+| College website (no sign-in) | read approved events of the next 30 days | read anything else | REQ-017 |
 
 ### Workflow states
 
-| State | Entered when | Who moves it on |
-| ----- | ------------ | --------------- |
-| Draft | the organiser saves | the organiser submits it |
-| Submitted | the organiser submits, or a date, time or venue change clears approvals | the department approver |
-| Department approved | the department approver approves | security, when clearance is needed; otherwise the events office for a shared venue, or it becomes approved |
-| Security cleared | security clears it (with optional conditions) | the events office for a shared venue; otherwise it becomes approved |
-| Approved | the last required approval is given | the events office may cancel it; the organiser may cancel it |
-| Changes requested | any approver sends it back with a comment | the organiser resubmits; it returns to the step that asked |
-| Rejected | any approver rejects it with a reason | nobody; the organiser may copy it into a new draft |
-| Cancelled | the organiser or the events office cancels it | nobody |
+| State | Entered when | Who moves it on | Stories |
+| ----- | ------------ | --------------- | ------- |
+| Draft | the organiser saves | the organiser submits it | REQ-002, REQ-026 |
+| Submitted | the organiser submits, or a date, time or venue change clears approvals | the department approver | REQ-003, REQ-004, REQ-012, REQ-027 |
+| Department approved | the department approver approves | security, when clearance is needed; otherwise the events office for a shared venue, or it becomes approved | REQ-006, REQ-007 |
+| Security cleared | security clears it (with optional conditions) | the events office for a shared venue; otherwise it becomes approved | REQ-007, REQ-008 |
+| Approved | the last required approval is given | the events office may cancel it; the organiser may cancel it | REQ-010, REQ-021 |
+| Changes requested | any approver sends it back with a comment | the organiser resubmits; it returns to the step that asked | REQ-011 |
+| Rejected | any approver rejects it with a reason | nobody; the organiser may copy it into a new draft | REQ-013 |
+| Cancelled | the organiser or the events office cancels it | nobody | REQ-014, REQ-021 |
+
+Allowed transitions (every other move is refused with a message saying who may act next, and the
+attempt is not recorded as a change of state):
+
+- Draft → Submitted (organiser)
+- Submitted → Department approved, Changes requested or Rejected (department approver; or the events
+  office after 3 working days, REQ-020)
+- Department approved → Security cleared, Changes requested or Rejected (security, when clearance is
+  needed)
+- Department approved or Security cleared → Approved (automatic for a department classroom; the
+  events office for a shared venue, REQ-010)
+- Changes requested → the step that asked (organiser resubmits, REQ-011)
+- Any state before the event starts → Cancelled (organiser, REQ-014); Approved → Cancelled (events
+  office, REQ-021)
+- Submitted or later → Submitted (when the date, time or venue changes, REQ-012)
 
 ## Stakeholders
 
@@ -63,15 +78,14 @@ Acceptance criteria:
 - Given a user with an address ending in @netravati.example, when they sign in, then they reach the screens of their role.
 - Given a user with any other address, when they try to sign in, then they are refused with a message that only college addresses may sign in.
 
-REQ-002 · As an organiser, I want to create a draft request with the event's details, so that the request carries everything the approvers need.
+REQ-002 · As an organiser, I want to save a draft request with the event's details, so that I can finish it before I submit.
 
 Priority: must · Source: interview notes S2-Q15
 
 Acceptance criteria:
 
-- Given a title of 5 to 100 characters, a venue, a date, start and end times between 07:00 and 22:00 with the end after the start, attendance of at least 1, outside guests of 0 or more and a description of 50 to 1,000 characters, when I save, then the draft is saved.
-- Given an end time before the start time, when I save, then the draft is refused and the message appears next to the end time field.
-- Given a description of 49 characters, when I save, then it is refused with a message next to the description.
+- Given a title, club, venue, date, start and end times, attendance, outside guests and a description that meet REQ-026, when I save, then the draft is saved and only I and nobody else can see it.
+- Given a draft with no venue, when I save, then it is refused with a message next to the venue field.
 
 REQ-003 · As an organiser, I want to submit my draft for approval, so that the approvers can act on it.
 
@@ -85,12 +99,11 @@ Acceptance criteria:
 
 REQ-004 · As an organiser, I want my venue and time to be held as soon as I submit, so that no other club can take the same slot.
 
-Priority: must · Source: interview notes S1-Q5, S3-Q1
+Priority: must · Source: interview notes S1-Q5
 
 Acceptance criteria:
 
 - Given a submitted request for Seminar Hall 1 from 10:00 to 12:00, when another club submits Seminar Hall 1 from 11:00 to 13:00, then the second request is refused because the venue is taken.
-- Given the same request, when another club submits Seminar Hall 1 from 12:15, then it is refused, because 30 minutes must pass between events in one venue; from 12:30 it is accepted.
 - Given a held slot, when its request is rejected or cancelled, then the slot is free again at once.
 
 REQ-005 · As an organiser, I want expected attendance to fit the venue, so that the event is safe.
@@ -284,10 +297,28 @@ Acceptance criteria:
 
 - Given the venue list, when I choose a venue, then I see the 8 bookable venues with their seats: Main Auditorium 600, Open Air Theatre 1,000, Seminar Halls 1 and 2 120 each, and the CSE, ECE, MECH and CIVIL classrooms 60 each.
 - Given a venue that is not on the list, when a request names it, then it is refused.
+REQ-026 · As the events office, I want every request's fields checked against the agreed limits, so that approvers never see an incomplete or impossible request.
+
+Priority: must · Source: interview notes S2-Q15
+
+Acceptance criteria:
+
+- Given a title of 5 to 100 characters, start and end between 07:00 and 22:00 with the end after the start, attendance of at least 1, outside guests of 0 or more and a description of 50 to 1,000 characters, when the organiser saves, then the request is accepted.
+- Given an end time before the start time, when the organiser saves, then it is refused with the message next to the end time field.
+- Given a description of 49 characters, when the organiser saves, then it is refused with a message next to the description.
+
+REQ-027 · As the estate office, I want at least 30 minutes between events in the same venue, so that we can clear and set up the room.
+
+Priority: must · Source: interview notes S3-Q1
+
+Acceptance criteria:
+
+- Given a submitted request for Seminar Hall 1 ending at 12:00, when another club submits Seminar Hall 1 from 12:30, then it is accepted.
+- Given the same request, when another club submits Seminar Hall 1 from 12:15, then it is refused, because 30 minutes must pass between events in one venue.
 
 ## Quality requirements
 
-- QR-001 · Performance at peak: when about 400 students open the calendar at once in fest week and up to 25 requests arrive in a day, every page answers within 2 seconds and no request fails. Measured with a load test of 400 simultaneous calendar requests against the deployed application. (S3-Q10)
+- QR-001 · Performance at peak: when about 400 students open the calendar at once in fest week and up to 25 requests arrive in a day, every page answers within 2 seconds and no request fails. Measured with a load test of 400 simultaneous calendar requests against the deployed application. Figures as the client stated them in S3-Q10; the load shape and percentile are to be confirmed (see Open questions in the interview notes).
 - QR-002 · Volumes: the system handles about 60 requests a month (15 a week) and up to 25 in the week before the fest, for 4 departments and about 35 clubs. Measured by seeding these volumes in the test database. (S1-Q8)
 - QR-003 · Accessibility: every page meets WCAG 2.1 AA and works with the keyboard alone, including the request form and the calendar. Measured with an automated accessibility check and a manual keyboard-only run of each story. (S3-Q11)
 - QR-004 · Phones: every page works on a screen 360 pixels wide without sideways scrolling. Measured in the browser's device view and on one real phone. (S3-Q11)
@@ -307,6 +338,7 @@ Acceptance criteria:
 - A2 · Working days for the 3-day rule are Monday to Friday, excluding college holidays the events office enters. Check with the client; if wrong, the rule's calculation changes.
 - A3 · Times are college local time (India Standard Time) and nobody books across midnight. Check with the client; if wrong, the 07:00 to 22:00 rule needs rewording.
 - A4 · The priorities in this document are the ones the client meant. Check with Ms Raghavan at the start of phase 2; a "should" that is really a "must" moves into sprint 1.
+- A6 · Approvers' waiting lists and request pages need no faster target than QR-001. Not discussed with the client; to confirm at the first phase 2 meeting. If they need more, a quality requirement for those pages is added.
 - A5 · Emails can be sent from a free service within its daily limit (about 60 requests a month means a few hundred emails). Check the provider's limit in phase 2; if too low, emails become a daily digest. This is the weakest assumption.
 
 ## Exclusions
@@ -329,3 +361,4 @@ Acceptance criteria:
 | Notice period | At least 7 days between submitting and the event, or 14 days with outside guests. |
 | Late cancellation | A cancellation within 48 hours of the event's start. |
 | Faculty coordinator | The member of staff named on a request that needs security clearance. |
+- Given an organiser account, when it is created, then it belongs to exactly one club, and that club to one department; an organiser without a club is refused.
