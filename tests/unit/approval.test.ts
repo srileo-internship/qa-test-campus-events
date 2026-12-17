@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Caller } from "@/lib/auth/caller";
-import { approveAsDepartment } from "@/lib/requests/approval";
+import { approveAsDepartment, sendBackAsDepartment } from "@/lib/requests/approval";
 import { postTransition } from "@/lib/requests/handlers";
 import type { ApprovalRepository, EventRequest } from "@/lib/requests/repository";
 import { parseTransitionInput } from "@/lib/requests/rules";
@@ -94,5 +94,40 @@ describe("the transition body (schema at the boundary)", () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ state: "approved" });
+  });
+});
+
+describe("sending a request back (REQ-028)", () => {
+  it("moves a submitted request to changes requested with the approver's comment", async () => {
+    const repo = fakeRepo();
+    await sendBackAsDepartment(approver, ID, "Add the faculty coordinator's email.", repo);
+    expect(repo.moveState).toHaveBeenCalledWith(approver, ID, "submitted", "changes_requested", "Add the faculty coordinator's email.");
+  });
+
+  it("refuses to send back another department's request (404) or one not waiting for the department (409)", async () => {
+    await expect(sendBackAsDepartment(approver, ID, "Fix the time.", fakeRepo(null))).rejects.toMatchObject({ status: 404 });
+    await expect(sendBackAsDepartment(approver, ID, "Fix the time.", fakeRepo({ ...submitted, state: "approved" }))).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses an empty or blank comment, and one over 1,000 characters, with the message on comment", () => {
+    expect(parseTransitionInput({ action: "send_back", comment: "   " })).toEqual({ ok: false, fields: { comment: "Write what the organiser must change." } });
+    expect(parseTransitionInput({ action: "send_back" })).toEqual({ ok: false, fields: { comment: "Write what the organiser must change." } });
+    expect(parseTransitionInput({ action: "send_back", comment: "x".repeat(1001) })).toEqual({ ok: false, fields: { comment: "Keep the comment to 1,000 characters." } });
+    expect(parseTransitionInput({ action: "send_back", comment: "x".repeat(1000) }).ok).toBe(true);
+  });
+
+  it("counts characters as people do: 1,000 emoji are accepted and 1,001 refused", () => {
+    expect(parseTransitionInput({ action: "send_back", comment: "🎭".repeat(1000) }).ok).toBe(true);
+    expect(parseTransitionInput({ action: "send_back", comment: "🎭".repeat(1001) })).toEqual({ ok: false, fields: { comment: "Keep the comment to 1,000 characters." } });
+  });
+
+  it("keeps each action's own refusal wording for the wrong role", async () => {
+    const organiser = { userId: "o-1", role: "organiser" as const, clubId: "c" };
+    await expect(approveAsDepartment(organiser, ID, fakeRepo())).rejects.toMatchObject({ message: "Only a department approver can approve at this step." });
+    await expect(sendBackAsDepartment(organiser, ID, "Fix it.", fakeRepo())).rejects.toMatchObject({ message: "Only a department approver can send back at this step." });
+  });
+
+  it("refuses a comment sent with approve, by name", () => {
+    expect(parseTransitionInput({ action: "approve", comment: "Looks fine" })).toEqual({ ok: false, fields: { comment: "comment cannot be sent with this action." } });
   });
 });

@@ -120,14 +120,14 @@ paths:
       description: |
         Who may act is decided by the domain layer from the request's state, its
         venue and the caller's role (see srs.md, Workflow states). A move that is
-        not allowed returns 409. Submit (REQ-003) and the department's approve (REQ-006) are
-        implemented; the other actions answer 400 ("This action is not available
-        yet.") on the action field until their stories land. submit and approve
-        take no other field: any extra field, such as state, is refused with 400
-        naming that field ("state cannot be sent with this action."). comment
-        and conditions belong to send_back, reject and clear when those land: the body names an action the server
-        cannot perform, so it is a bad request rather than a state conflict. An id
-        that is not a UUID answers 404.
+        not allowed returns 409. Implemented so far: submit (REQ-003), the
+        department's approve (REQ-006) and send_back with a comment (REQ-028).
+        Any other action answers 400 ("This action is not available yet.") on the
+        action field until its story lands: the body names an action the server
+        cannot perform, so it is a bad request rather than a state conflict. Each
+        action takes only the fields TransitionInput lists for it; an extra field,
+        such as state, is refused with 400 naming that field. An id that is not a
+        UUID answers 404.
       tags: [approvals]
       requestBody:
         required: true
@@ -342,10 +342,9 @@ components:
               quantity: { type: integer, minimum: 1, maximum: 4 }
     TransitionInput:
       description: |
-        The actions implemented so far. Each takes no field but action; an extra
-        field is refused with 400 naming it. send_back (with a comment), reject
-        (with a reason of at least 20 characters), clear (with optional
-        conditions) and cancel join this list when their stories land.
+        The actions implemented so far. An extra field is refused with 400 naming
+        it. reject (with a reason of at least 20 characters), clear (with
+        optional conditions) and cancel join this list when their stories land.
       oneOf:
         - type: object
           required: [action]
@@ -357,6 +356,12 @@ components:
           additionalProperties: false
           properties:
             action: { type: string, const: approve }
+        - type: object
+          required: [action, comment]
+          additionalProperties: false
+          properties:
+            action: { type: string, const: send_back }
+            comment: { type: string, minLength: 1, maxLength: 1000, description: "What the organiser must change; shown to them in the history. The server trims it first, so a blank comment is refused with 400 on comment; the limit counts characters (an emoji counts once)." }
       discriminator:
         propertyName: action
     EventRequest:

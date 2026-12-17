@@ -36,9 +36,9 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
   });
 
   const pool = () => getPool();
-  const transition = (caller: Caller, id: string, action: string) =>
+  const transition = (caller: Caller, id: string, action: string, extra: Record<string, unknown> = {}) =>
     postTransition({ getCaller: async () => caller, repo: sqlSubmissionRepository(pool()), approvals: sqlApprovalRepository(pool()), today: () => "2027-01-01" })(
-      new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action }) }),
+      new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action, ...extra }) }),
       id,
     );
   const submitted = async (venueId: string, eventDate: string) => {
@@ -88,5 +88,20 @@ describe.skipIf(!process.env.DATABASE_URL)("department approval against PostgreS
     const id = await submitted(classroom, "2027-04-04");
     expect((await transition(approver, id, "approve")).status).toBe(200);
     expect((await transition(approver, id, "approve")).status).toBe(409);
+  });
+
+  it("sends a request back with the comment in the history, and the organiser's resubmission returns it to the department", async () => {
+    const id = await submitted(classroom, "2027-04-07");
+    const back = await transition(approver, id, "send_back", { comment: "Add the faculty coordinator's email." });
+    expect((await back.json()).state).toBe("changes_requested");
+    const history = await pool().query("select to_state, comment from request_event where request_id = $1 order by id desc limit 1", [id]);
+    expect(history.rows[0]).toEqual({ to_state: "changes_requested", comment: "Add the faculty coordinator's email." });
+    expect((await (await transition(organiser, id, "submit")).json()).state).toBe("submitted");
+    expect((await (await transition(approver, id, "approve")).json()).state).toBe("approved");
+  });
+
+  it("does not let an organiser send their own request back", async () => {
+    const id = await submitted(classroom, "2027-04-08");
+    expect((await transition(organiser, id, "send_back", { comment: "Changing my mind" })).status).toBe(403);
   });
 });
