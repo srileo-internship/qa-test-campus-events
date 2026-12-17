@@ -60,7 +60,36 @@ describe("request field rules (REQ-026)", () => {
     expect(fieldsOf({ ...valid, coordinatorEmail: "k.rao@gmail.com" }).coordinatorEmail).toContain("@netravati.example");
   });
 
-  it("refuses unknown fields, so a client cannot set the state or the slot", () => {
-    expect(fieldsOf({ ...valid, state: "approved" }).request).toBeDefined();
+  it("refuses unknown fields by name, so a client cannot set the state or the slot", () => {
+    expect(fieldsOf({ ...valid, state: "approved", slot: "[)" })).toEqual({
+      state: "state cannot be set on a request.",
+      slot: "slot cannot be set on a request.",
+    });
+  });
+
+  it("names a missing field or a wrong type in plain words, never in library wording", () => {
+    const { title: _title, ...withoutTitle } = valid;
+    expect(fieldsOf(withoutTitle).title).toBe("Enter a title.");
+    expect(fieldsOf({ ...valid, attendance: "40" }).attendance).toBe("Expected attendance must be a number.");
+    expect(fieldsOf({ ...valid, title: 42 }).title).toBe("Enter a title.");
+  });
+
+  it("refuses a title made only of spaces", () => {
+    expect(fieldsOf({ ...valid, title: "      " }).title).toBe("The title needs at least 5 characters.");
+  });
+
+  it("refuses a club or venue that is not an ID", () => {
+    expect(fieldsOf({ ...valid, clubId: "robotics" }).clubId).toBe("Choose your club.");
+    expect(fieldsOf({ ...valid, venueId: "" }).venueId).toBe("Choose a venue.");
+  });
+
+  it("refuses a malformed or impossible date", () => {
+    expect(fieldsOf({ ...valid, eventDate: "20-01-2027" }).eventDate).toBe("Choose a real date, for example 2027-01-20.");
+    expect(fieldsOf({ ...valid, eventDate: "2027-02-30" }).eventDate).toBe("Choose a real date, for example 2027-01-20.");
+  });
+
+  it("treats a blank coordinator from the form as no coordinator, and accepts none at all", () => {
+    expect(parseRequestInput({ ...valid, coordinatorEmail: "   " })).toEqual({ ok: true, value: valid });
+    expect(parseRequestInput(valid).ok).toBe(true);
   });
 });
