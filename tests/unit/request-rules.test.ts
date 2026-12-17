@@ -68,7 +68,8 @@ describe("request field rules (REQ-026)", () => {
   });
 
   it("names a missing field or a wrong type in plain words, never in library wording", () => {
-    const { title: _title, ...withoutTitle } = valid;
+    const withoutTitle: Partial<typeof valid> = { ...valid };
+    delete withoutTitle.title;
     expect(fieldsOf(withoutTitle).title).toBe("Enter a title.");
     expect(fieldsOf({ ...valid, attendance: "40" }).attendance).toBe("Expected attendance must be a number.");
     expect(fieldsOf({ ...valid, title: 42 }).title).toBe("Enter a title.");
