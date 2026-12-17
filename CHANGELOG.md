@@ -18,3 +18,4 @@ under a new version heading with the date.
 - Project description, author profile and first questions on the client brief (#3).
 - Requirements specification with 25 user stories, quality requirements, roles and workflow states, the record of three client interviews and the risk register (#29).
 - Requirements rework after the G1 review: stories split (REQ-026, REQ-027), roles and states linked to stories with allowed transitions, risk owners, open questions recorded (#32).
+- REQ-028 for sending a request back, and numeric targets for the accessibility checks (#34).
