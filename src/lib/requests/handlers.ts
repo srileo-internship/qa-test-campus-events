@@ -4,6 +4,7 @@ import { createDraft, listOwnRequests } from "@/lib/requests/drafts";
 import { RequestError } from "@/lib/requests/errors";
 import { approveAsDepartment, sendBackAsDepartment } from "@/lib/requests/approval";
 import { clearAsSecurity } from "@/lib/requests/clearance";
+import { createSeries, previewSeries, type SeriesRepository } from "@/lib/requests/series";
 import { StateChanged, VenueTaken, type ApprovalRepository, type ClearanceRepository, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
 import { parseTransitionInput, VENUE_GAP_MINUTES } from "@/lib/requests/rules";
 import { collegeToday, submitRequest } from "@/lib/requests/submission";
@@ -95,3 +96,22 @@ export function postTransition(deps: TransitionDeps) {
 }
 
 export const defaultToday = () => collegeToday();
+
+export interface SeriesDeps {
+  getCaller: () => Promise<Caller | null>;
+  repo: SeriesRepository;
+  today: () => string;
+}
+
+/** POST /api/requests/series/preview and POST /api/requests/series (CR-001, REQ-029). */
+export function postSeries(deps: SeriesDeps, mode: "preview" | "create") {
+  return (request: Request) =>
+    respond(async () => {
+      const caller = await deps.getCaller();
+      if (!caller) return unauthorised();
+      const json = await readJson(request);
+      if (!json.ok) return invalid({ request: "Send the series as a JSON object." });
+      if (mode === "preview") return Response.json({ weeks: await previewSeries(caller, json.body, deps.repo, deps.today()) });
+      return Response.json({ items: await createSeries(caller, json.body, deps.repo, deps.today()) }, { status: 201 });
+    });
+}

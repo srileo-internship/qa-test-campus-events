@@ -91,6 +91,18 @@ erDiagram
 | copied_from | uuid | Yes | Foreign key event_request.id | REQ-013 |
 | created_at, updated_at | timestamptz | No | | |
 
+### event_series
+
+| Column | Type | Null | Key or constraint | Notes |
+| ------ | ---- | ---- | ----------------- | ----- |
+| id | uuid | No | Primary key | CR-001, REQ-029 |
+| club_id | uuid | No | Foreign key club.id | |
+| created_by | uuid | No | Foreign key app_user.id | |
+| weeks | integer | No | Check: 2 to 8 | Weeks asked for, including skipped ones |
+| created_at | timestamptz | No | | |
+
+`event_request` gains `series_id` (uuid, foreign key event_series.id) and `week_no` (integer, 1 to 8), both set or both null, unique together. Each week is an ordinary request, so its slot, history and state work unchanged.
+
 ### request_equipment
 
 | Column | Type | Null | Key or constraint | Notes |
@@ -129,4 +141,4 @@ erDiagram
 
 ## Migrations and seed data
 
-Numbered SQL migrations in `db/migrations/` run on deploy with `npm run db:migrate` (`scripts/migrate.mjs`, which records each file in `schema_migrations` and takes an advisory lock so two runners cannot apply the same file), never edited after merging. Sprint 1 adds the tables in the order the stories need them: `001_requests.sql` (#5), then `002_venue_slot.sql` with the slot and its exclusion constraint (#7). The slot is set when a request is submitted, from the start to the end plus 30 minutes, in India Standard Time. The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.
+Numbered SQL migrations in `db/migrations/` run on deploy with `npm run db:migrate` (`scripts/migrate.mjs`, which records each file in `schema_migrations` and takes an advisory lock so two runners cannot apply the same file), never edited after merging. Sprint 1 adds the tables in the order the stories need them: `001_requests.sql` (#5), then `002_venue_slot.sql` with the slot and its exclusion constraint (#7). Sprint 2 adds `003_event_series.sql` for CR-001. The slot is set when a request is submitted, from the start to the end plus 30 minutes, in India Standard Time. The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.

@@ -161,6 +161,58 @@ paths:
               schema: { $ref: "#/components/schemas/EventRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/requests/series/preview:
+    post:
+      operationId: previewSeries
+      summary: Show each week of a weekly series as free, taken or too late (organiser; CR-001, REQ-029)
+      tags: [requests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeriesInput" }
+      responses:
+        "200":
+          description: One entry per week.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [weeks]
+                properties:
+                  weeks:
+                    type: array
+                    items: { $ref: "#/components/schemas/PreviewWeek" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/requests/series:
+    post:
+      operationId: createSeries
+      summary: Create the kept weeks of a weekly series as drafts (organiser; CR-001, REQ-029)
+      description: Every kept week must be free and on time; otherwise nothing is saved and 409 names the weeks to skip.
+      tags: [requests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeriesInput" }
+      responses:
+        "201":
+          description: The drafts, one per kept week.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/EventRequest" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /api/approvals/waiting:
     get:
       operationId: listWaiting
@@ -426,6 +478,26 @@ components:
         name: { type: string }
         seats: { type: integer, minimum: 1 }
         kind: { type: string, enum: [shared, department_classroom] }
+    SeriesInput:
+      type: object
+      required: [request, weeks]
+      additionalProperties: false
+      properties:
+        request: { $ref: "#/components/schemas/RequestInput" }
+        weeks: { type: integer, minimum: 2, maximum: 8 }
+        skipWeeks:
+          type: array
+          maxItems: 8
+          description: "Week numbers to leave out, each from 1 to the series' weeks; a number above weeks is refused with 400 on skipWeeks, and at least one week must be kept."
+          items: { type: integer, minimum: 1, maximum: 8 }
+    PreviewWeek:
+      type: object
+      required: [week, eventDate, status, skipped]
+      properties:
+        week: { type: integer, minimum: 1, maximum: 8 }
+        eventDate: { type: string, format: date }
+        status: { type: string, enum: [free, taken, too_late] }
+        skipped: { type: boolean }
     Error:
       type: object
       required: [error]

@@ -66,3 +66,7 @@ Ms Raghavan asked (change request session, 17 Dec 2026, issue #42): a club can a
 ## Client's answer
 
 Ms Raghavan agreed to the order (series and clash checks first, next-day list later) in the change request session (C6). The impact, including the sign-in delay, is to be confirmed with her at the acceptance session.
+
+## Proposed after the client's answer (not yet agreed)
+
+While building the first slice (#49), I propose to deliver CR-001 in two slices: in sprint 2, the preview and the creation of a series, each week an ordinary draft that can already be submitted and approved on its own; in sprint 3, submitting all weeks at once and one set of approvals for the series (#47). This changes the plan the client answered above, so it is a proposal: I will put it to Ms Raghavan at the acceptance session and record her answer here. Until she agrees, the agreed impact above stands.
