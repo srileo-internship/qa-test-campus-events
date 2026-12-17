@@ -315,14 +315,23 @@ Acceptance criteria:
 
 - Given a submitted request for Seminar Hall 1 ending at 12:00, when another club submits Seminar Hall 1 from 12:30, then it is accepted.
 - Given the same request, when another club submits Seminar Hall 1 from 12:15, then it is refused, because 30 minutes must pass between events in one venue.
+REQ-028 · As an approver, I want to send a request back with a comment asking for changes, so that the club can fix it instead of starting again.
+
+Priority: must · Source: interview notes S2-Q16, S2-Q17
+
+Acceptance criteria:
+
+- Given a request waiting at my step, when I send it back with the comment "Add the faculty coordinator", then it moves to changes requested and the organiser sees my comment.
+- Given a request waiting at another approver's step, when I try to send it back, then it is refused.
+- Given an empty comment, when I send a request back, then it is refused with a message next to the comment field.
 
 ## Quality requirements
 
 - QR-001 · Performance at peak: when about 400 students open the calendar at once in fest week and up to 25 requests arrive in a day, every page answers within 2 seconds and no request fails. Measured with a load test of 400 simultaneous calendar requests against the deployed application. Figures as the client stated them in S3-Q10; the load shape and percentile are to be confirmed (see Open questions in the interview notes).
 - QR-002 · Volumes: the system handles about 60 requests a month (15 a week) and up to 25 in the week before the fest, for 4 departments and about 35 clubs. Measured by seeding these volumes in the test database. (S1-Q8)
-- QR-003 · Accessibility: every page meets WCAG 2.1 AA and works with the keyboard alone, including the request form and the calendar. Measured with an automated accessibility check and a manual keyboard-only run of each story. (S3-Q11)
+- QR-003 · Accessibility: every page meets WCAG 2.1 AA and works with the keyboard alone, including the request form and the calendar. Measured with an automated accessibility check that must report no serious or critical violation on any page, and a manual keyboard-only run of every story, which must complete without a mouse. (S3-Q11)
 - QR-004 · Phones: every page works on a screen 360 pixels wide without sideways scrolling. Measured in the browser's device view and on one real phone. (S3-Q11)
-- QR-005 · Form errors: every refused field shows its message next to the field, and screen readers announce it. Measured with a screen reader on the request form. (S3-Q11)
+- QR-005 · Form errors: every refused field shows its message next to the field, and screen readers announce it. Measured with a screen reader on the request form: every one of the field errors in REQ-026 must be announced, 100% of them. (S3-Q11)
 - QR-006 · Audit history: every change of state is recorded with who did it, any comment and the time, and kept for 5 years after the event; nothing is deleted earlier, including cancelled and rejected requests. Measured by a test that changes a request through every state and reads its history. (S3-Q12)
 
 ## Constraints
