@@ -488,6 +488,7 @@ components:
         skipWeeks:
           type: array
           maxItems: 8
+          description: "Week numbers to leave out, each from 1 to the series' weeks; a number above weeks is refused with 400 on skipWeeks, and at least one week must be kept."
           items: { type: integer, minimum: 1, maximum: 8 }
     PreviewWeek:
       type: object

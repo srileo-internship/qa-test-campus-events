@@ -13,7 +13,7 @@ Purpose: the screens, flows and accessibility decisions for each role. Reviewed 
 
 | Screen | Role | Fields and actions | Empty, loading and error states | Stories |
 | ------ | ---- | ------------------ | ------------------------------- | ------- |
-| Request form, repeat weekly (CR-001) | Organiser | A Repeat weekly option with 2 to 8 weeks; a week list from the preview showing free, taken or too late, with a Skip box per week; Save series | A taken or late week shows its reason next to it and cannot be saved unless skipped | REQ-029 |
+| Request form, repeat weekly (CR-001; screen planned with the Request form, sprint 3) | Organiser | A Repeat weekly option with 2 to 8 weeks; a week list from the preview showing free, taken or too late, with a Skip box per week; Save series | A taken or late week shows its reason next to it and cannot be saved unless skipped | REQ-029 |
 | My requests | Organiser | List with state, date, venue; filter by state; New request | Empty: "No requests yet" with the New request button; loading: skeleton rows; error: retry message | REQ-002, REQ-014 |
 | Request form | Organiser | Title, venue, date, start, end, attendance, outside guests, description, coordinator email (shown when security is needed), equipment; Save draft, Submit | Field errors next to each field; venue taken shown next to the time fields; save in progress disables the buttons | REQ-002, REQ-003, REQ-004, REQ-005, REQ-009, REQ-023, REQ-026, REQ-027 |
 | Request detail | All with access | Details, state, history with comments, security conditions; actions for the current step (approve, clear, send back, reject, cancel, copy) | Not visible: 404 page; action refused: message naming who may act next | REQ-008, REQ-011, REQ-012, REQ-013, REQ-028 |
