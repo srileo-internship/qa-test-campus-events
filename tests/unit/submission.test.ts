@@ -3,7 +3,7 @@ import type { Caller } from "@/lib/auth/caller";
 import { postTransition } from "@/lib/requests/handlers";
 import type { EventRequest, SubmissionRepository } from "@/lib/requests/repository";
 import { StateChanged, VenueTaken } from "@/lib/requests/repository";
-import { collegeToday, daysUntil, noticeProblem, submitRequest } from "@/lib/requests/submission";
+import { collegeToday, daysUntil, noticeProblem, seatProblem, submitRequest } from "@/lib/requests/submission";
 
 const CLUB = "6f1c9d2e-1b7a-4c3e-9a51-2d8f0e4b7c11";
 const ID = "3c1d5e7f-9a1b-4c3d-8e5f-7a9b1c3d5e7f";
@@ -84,7 +84,7 @@ describe("submitting a request (REQ-003)", () => {
     const repo = fakeRepo(draft, null);
     await expect(submitRequest(organiser, ID, repo, TODAY)).rejects.toMatchObject({
       status: 400,
-      fields: { venueId: "This venue is no longer available. Choose another venue." },
+      fields: { venueId: "This venue is not available. Choose a venue from the list." },
     });
     expect(repo.markSubmitted).not.toHaveBeenCalled();
   });
@@ -158,5 +158,16 @@ describe("POST /api/requests/{id}/transitions", () => {
     expect((await response.json()).fields).toEqual({
       startsAt: "Another event holds this venue at an overlapping time, or less than 30 minutes before or after. Choose another time or venue.",
     });
+  });
+});
+
+describe("the seat rule shared by requests and series (REQ-005)", () => {
+  it("accepts exactly the seats and refuses one more, with the seats in the message", () => {
+    expect(seatProblem(120, 120)).toBeNull();
+    expect(seatProblem(120, 121)).toEqual({ field: "attendance", message: "This venue seats 120; expected attendance cannot be higher." });
+  });
+
+  it("refuses a venue that cannot be found instead of treating it as unlimited", () => {
+    expect(seatProblem(null, 1)).toEqual({ field: "venueId", message: "This venue is not available. Choose a venue from the list." });
   });
 });

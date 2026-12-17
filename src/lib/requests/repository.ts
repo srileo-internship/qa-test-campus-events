@@ -2,6 +2,7 @@ import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
 import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
 import type { SeriesRepository } from "@/lib/requests/series";
+import { slotRangeSql } from "@/lib/requests/slot";
 import { needsSecurity, type VenueKind, type VenueOwnership } from "@/lib/requests/workflow";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
@@ -148,14 +149,12 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
 
     markSubmitted(caller, requestId, fromState) {
       return inTransaction(pool, async (client) => {
-        // The slot: start to end plus the gap, as a range in India Standard Time (ADR-0004).
         let updated: QueryResult<Row>;
         try {
           updated = await client.query<Row>(
             `update event_request
                 set state = 'submitted', updated_at = now(),
-                    slot = tstzrange((event_date + starts_at) at time zone 'Asia/Kolkata',
-                                     (event_date + ends_at + make_interval(mins => $3)) at time zone 'Asia/Kolkata', '[)')
+                    slot = ${slotRangeSql("event_date", "starts_at", "ends_at", "$3")}
               where id = $1 and state = $2 returning ${COLUMNS}`,
             [requestId, fromState, VENUE_GAP_MINUTES],
           );
@@ -294,13 +293,12 @@ export function sqlSeriesRepository(pool: Pool): SeriesRepository {
     venueSeats: (venueId) => sqlSubmissionRepository(pool).venueSeats(venueId),
 
     async slotTaken(venueId, eventDate, startsAt, endsAt) {
-      // The same range the submission stores (ADR-0004), compared with the active requests' slots.
+      // The same range the submission stores (slot.ts), compared with the active requests' slots.
       const result = await pool.query(
         `select 1 from event_request
           where venue_id = $1
             and state = any($6::text[])
-            and slot && tstzrange(($2::date + $3::time) at time zone 'Asia/Kolkata',
-                                  ($2::date + $4::time + make_interval(mins => $5)) at time zone 'Asia/Kolkata', '[)')
+            and slot && ${slotRangeSql("$2::date", "$3::time", "$4::time", "$5")}
           limit 1`,
         [venueId, eventDate, startsAt, endsAt, VENUE_GAP_MINUTES, HOLDING_STATES],
       );

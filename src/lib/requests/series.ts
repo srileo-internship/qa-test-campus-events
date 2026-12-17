@@ -3,7 +3,7 @@ import type { Caller } from "@/lib/auth/caller";
 import { RequestError } from "@/lib/requests/errors";
 import type { EventRequest } from "@/lib/requests/repository";
 import { requestInputSchema, type FieldErrors, type RequestInput } from "@/lib/requests/rules";
-import { noticeProblem } from "@/lib/requests/submission";
+import { noticeProblem, seatProblem } from "@/lib/requests/submission";
 
 // CR-001 (REQ-029): the same venue and time every week for 2 to 8 weeks, as one series. The preview
 // shows each week as free, taken or too late (the notice rule applies to every week, C3), so the
@@ -88,11 +88,8 @@ export async function previewSeries(caller: Caller, raw: unknown, repo: SeriesRe
 
 async function previewParsed({ base, weeks, skip }: ParsedSeries, repo: SeriesRepository, today: string): Promise<PreviewWeek[]> {
   // The checks every week shares, as for a single request: the venue exists and seats the audience.
-  const seats = await repo.venueSeats(base.venueId);
-  if (seats === null) throw new RequestError(400, "Some fields need attention.", { "request.venueId": "Choose a venue from the list." });
-  if (base.attendance > seats) {
-    throw new RequestError(400, "Some fields need attention.", { "request.attendance": `This venue seats ${seats}; expected attendance cannot be higher.` });
-  }
+  const seats = seatProblem(await repo.venueSeats(base.venueId), base.attendance);
+  if (seats) throw new RequestError(400, "Some fields need attention.", { [`request.${seats.field}`]: seats.message });
   return Promise.all(
     weeklyDates(base.eventDate, weeks).map(async (eventDate, index) => {
       const status: WeekStatus = noticeProblem(eventDate, base.outsideGuests, today)
