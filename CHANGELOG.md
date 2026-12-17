@@ -35,6 +35,7 @@ under a new version heading with the date.
 
 ### Changed
 
+- End-to-end tests run on every pull request and on main, with their own throwaway database, and cover the API's refusal of anonymous callers and the health endpoint; the dependency audit now fails the pipeline on a high or critical advisory.
 - One slot range (`src/lib/requests/slot.ts`) for the stored slot and the series preview, and one seat rule for requests and series, with a test that the preview and a submission agree at the 30-minute gap (G4 condition, #62).
 - The message for a venue that cannot be found is now the same for a request and a series: "This venue is not available. Choose a venue from the list." It was "This venue is no longer available. Choose another venue." for a request and "Choose a venue from the list." for a series (#62).
 
