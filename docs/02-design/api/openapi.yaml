@@ -372,7 +372,12 @@ components:
       type: string
       enum: [draft, submitted, department_approved, security_cleared, approved, changes_requested, rejected, cancelled]
     RequestInput:
+      description: |
+        The organiser's fields. Any other field is refused with 400 naming it. Equipment
+        (REQ-023) is not in this release; it returns here with its story, once the
+        quantity rule is settled (the data model allows 1 projector, the old contract 1 to 4: #55).
       type: object
+      additionalProperties: false
       required: [clubId, venueId, title, description, eventDate, startsAt, endsAt, attendance, outsideGuests]
       properties:
         clubId: { type: string, format: uuid }
@@ -380,19 +385,11 @@ components:
         title: { type: string, minLength: 5, maxLength: 100 }
         description: { type: string, minLength: 50, maxLength: 1000 }
         eventDate: { type: string, format: date }
-        startsAt: { type: string, pattern: "^([01][0-9]|2[0-2]):[0-5][0-9]$", description: "Between 07:00 and 22:00." }
-        endsAt: { type: string, pattern: "^([01][0-9]|2[0-2]):[0-5][0-9]$", description: "After startsAt, at most 22:00." }
+        startsAt: { type: string, pattern: "^((0[7-9]|1[0-9]|2[01]):[0-5][0-9]|22:00)$", description: "Between 07:00 and 22:00 (REQ-026)." }
+        endsAt: { type: string, pattern: "^((0[7-9]|1[0-9]|2[01]):[0-5][0-9]|22:00)$", description: "After startsAt, at most 22:00 (REQ-026)." }
         attendance: { type: integer, minimum: 1 }
         outsideGuests: { type: integer, minimum: 0 }
         coordinatorEmail: { type: string, format: email, pattern: "@netravati\\.example$" }
-        equipment:
-          type: array
-          items:
-            type: object
-            required: [item, quantity]
-            properties:
-              item: { type: string, enum: [projector, microphone, stage_lighting] }
-              quantity: { type: integer, minimum: 1, maximum: 4 }
     TransitionInput:
       description: |
         The actions implemented so far. An extra field is refused with 400 naming
