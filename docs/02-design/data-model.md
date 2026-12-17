@@ -87,6 +87,7 @@ erDiagram
 | needs_security | boolean | No | Computed on every save: ends after 20:00, guests > 0 or attendance > 200 | REQ-007 |
 | security_conditions | text | Yes | | REQ-008 |
 | late_cancellation | boolean | No | Default false | REQ-014 |
+| created_by | uuid | No | Foreign key app_user.id | The organiser who created it (added in sprint 1 for the history) |
 | copied_from | uuid | Yes | Foreign key event_request.id | REQ-013 |
 | created_at, updated_at | timestamptz | No | | |
 
@@ -128,4 +129,4 @@ erDiagram
 
 ## Migrations and seed data
 
-Numbered SQL migrations in `db/migrations/` run on deploy, never edited after merging. The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.
+Numbered SQL migrations in `db/migrations/` run on deploy with `npm run db:migrate` (`scripts/migrate.mjs`, which records each file in `schema_migrations` and takes an advisory lock so two runners cannot apply the same file), never edited after merging. Sprint 1 adds the tables in the order the stories need them: `001_requests.sql` (#5), then the slot and its constraint (#7). The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.

@@ -22,3 +22,4 @@ under a new version heading with the date.
 - Design: architecture and container diagrams, data model, OpenAPI contract, four decision records, test strategy, security design, screens and the traceability matrix (#35).
 - Sprint 1 plan (#36).
 - Field rules for event requests as a shared schema, with one message per field; routes start using it in #5 (REQ-026, #37).
+- Organisers can save a draft request and list their club's requests, page by page; the first database migration and `npm run db:migrate` (REQ-002, #38).
