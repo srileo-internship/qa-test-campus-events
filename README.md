@@ -6,6 +6,9 @@ A web application that lets student clubs at a college request a venue and a tim
 
 > This repository was created from the Srileo internship Full-Stack template. It is the intern's own
 > work for a fictional client; rewrite this README as the project grows, and keep this note.
+>
+> **Test repository:** this project belongs to a QA test account used to check the Srileo internship
+> portal end to end. It is not a real participant's work.
 
 ## What it does
 
@@ -145,8 +148,7 @@ the guidance with your own content and keep the `##` headings exactly as they ar
 ## Author
 
 **Test Student (QA)** · B.Tech Computer Science, final year (graduating 2027) · Srileo Internship
-Program, Full-Stack Web Engineering track. GitHub: this repository's account. This is a QA test
-account used to check the internship portal, not a real participant.
+Program, Full-Stack Web Engineering track · GitHub: [srileo-internship](https://github.com/srileo-internship)
 
 **Experience before the program.** Two semester projects in Java and one small React site for a
 college club; I have used Git on my own, but never through pull requests and reviews in a team.
