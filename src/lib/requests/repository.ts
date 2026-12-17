@@ -1,0 +1,117 @@
+import type { Pool, PoolClient } from "pg";
+import type { Caller } from "@/lib/auth/caller";
+import type { RequestInput } from "@/lib/requests/rules";
+
+// All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
+
+export type RequestState =
+  | "draft"
+  | "submitted"
+  | "department_approved"
+  | "security_cleared"
+  | "approved"
+  | "changes_requested"
+  | "rejected"
+  | "cancelled";
+
+export interface EventRequest extends RequestInput {
+  id: string;
+  state: RequestState;
+}
+
+interface Row {
+  id: string;
+  club_id: string;
+  venue_id: string;
+  title: string;
+  description: string;
+  event_date: string;
+  starts_at: string;
+  ends_at: string;
+  attendance: number;
+  outside_guests: number;
+  coordinator_email: string | null;
+  state: RequestState;
+}
+
+const COLUMNS = `id, club_id, venue_id, title, description, to_char(event_date, 'YYYY-MM-DD') as event_date,
+  to_char(starts_at, 'HH24:MI') as starts_at, to_char(ends_at, 'HH24:MI') as ends_at, attendance, outside_guests,
+  coordinator_email, state`;
+
+export function toRequest(row: Row): EventRequest {
+  return {
+    id: row.id,
+    clubId: row.club_id,
+    venueId: row.venue_id,
+    title: row.title,
+    description: row.description,
+    eventDate: row.event_date,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    attendance: row.attendance,
+    outsideGuests: row.outside_guests,
+    ...(row.coordinator_email ? { coordinatorEmail: row.coordinator_email } : {}),
+    state: row.state,
+  };
+}
+
+export interface RequestRepository {
+  venueExists(venueId: string): Promise<boolean>;
+  createDraft(caller: Caller, input: RequestInput): Promise<EventRequest>;
+  listForClub(clubId: string, page: { page: number; pageSize: number }): Promise<{ items: EventRequest[]; total: number }>;
+}
+
+async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const result = await work(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export function sqlRequestRepository(pool: Pool): RequestRepository {
+  return {
+    async venueExists(venueId) {
+      const result = await pool.query("select 1 from venue where id = $1", [venueId]);
+      return (result.rowCount ?? 0) > 0;
+    },
+
+    createDraft(caller, input) {
+      return inTransaction(pool, async (client) => {
+        const inserted = await client.query<Row>(
+          `insert into event_request (club_id, venue_id, title, description, event_date, starts_at, ends_at,
+             attendance, outside_guests, coordinator_email, created_by)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           returning ${COLUMNS}`,
+          [input.clubId, input.venueId, input.title, input.description, input.eventDate, input.startsAt, input.endsAt,
+            input.attendance, input.outsideGuests, input.coordinatorEmail ?? null, caller.userId],
+        );
+        const request = toRequest(inserted.rows[0]);
+        await client.query("insert into request_event (request_id, actor_id, from_state, to_state) values ($1, $2, null, 'draft')", [
+          request.id,
+          caller.userId,
+        ]);
+        return request;
+      });
+    },
+
+    async listForClub(clubId, { page, pageSize }) {
+      const [items, count] = await Promise.all([
+        pool.query<Row>(`select ${COLUMNS} from event_request where club_id = $1 order by created_at desc, id limit $2 offset $3`, [
+          clubId,
+          pageSize,
+          (page - 1) * pageSize,
+        ]),
+        pool.query<{ total: number }>("select count(*)::int as total from event_request where club_id = $1", [clubId]),
+      ]);
+      return { items: items.rows.map(toRequest), total: count.rows[0].total };
+    },
+  };
+}
