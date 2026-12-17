@@ -120,7 +120,11 @@ paths:
       description: |
         Who may act is decided by the domain layer from the request's state, its
         venue and the caller's role (see srs.md, Workflow states). A move that is
-        not allowed returns 409 with the role that may act next.
+        not allowed returns 409. Sprint 1 implements submit only; the other
+        actions answer 400 ("This action is not available yet.") on the action
+        field until their stories land: the body names an action the server
+        cannot perform, so it is a bad request rather than a state conflict. An id
+        that is not a UUID answers 404.
       tags: [approvals]
       requestBody:
         required: true
@@ -134,7 +138,9 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/EventRequest" }
         "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthorised" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
   /api/requests/{id}/copy:
     parameters:
