@@ -49,6 +49,13 @@ describe("previewing a series (REQ-029)", () => {
     expect(preview.map((week) => week.status)).toEqual(["too_late", "free"]);
   });
 
+  it("applies the 14-day guest notice at its boundary to each week: 13 days too late, 14 days free", async () => {
+    const preview = await previewSeries(organiser, { request: { ...base, eventDate: "2027-01-08", outsideGuests: 1 }, weeks: 2 }, fakeRepo(), "2026-12-25");
+    expect(preview.map((week) => week.status)).toEqual(["free", "free"]);
+    const late = await previewSeries(organiser, { request: { ...base, eventDate: "2027-01-07", outsideGuests: 1 }, weeks: 2 }, fakeRepo(), "2026-12-25");
+    expect(late.map((week) => week.status)).toEqual(["too_late", "free"]);
+  });
+
   it.each([
     [1, { weeks: "A series has at least 2 weeks." }],
     [9, { weeks: "A series has at most 8 weeks." }],

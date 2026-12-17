@@ -3,7 +3,7 @@ import { migrate } from "../../scripts/migrate.mjs";
 import type { Caller } from "@/lib/auth/caller";
 import { closePool, getPool } from "@/lib/db";
 import { postRequest, postSeries, postTransition } from "@/lib/requests/handlers";
-import { sqlApprovalRepository, sqlClearanceRepository, sqlRequestRepository, sqlSeriesRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
+import { HOLDING_STATES, sqlApprovalRepository, sqlClearanceRepository, sqlRequestRepository, sqlSeriesRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
 
 describe.skipIf(!process.env.DATABASE_URL)("weekly series against PostgreSQL (CR-001)", () => {
   const callers: Caller[] = [];
@@ -54,6 +54,22 @@ describe.skipIf(!process.env.DATABASE_URL)("weekly series against PostgreSQL (CR
     const preview = await (await series("preview", { request: base(0, "2027-05-04"), weeks: 3 })).json();
     expect(preview.weeks.map((week: { status: string }) => week.status)).toEqual(["free", "taken", "free"]);
   });
+
+  it("uses the same holding states as the exclusion constraint", async () => {
+    const definition = (await getPool().query<{ def: string }>("select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'event_request_no_overlap'")).rows[0].def;
+    const inConstraint = [...definition.matchAll(/'([a-z_]+)'::text/g)].map((match) => match[1]).sort();
+    expect(inConstraint).toEqual([...HOLDING_STATES].sort());
+  });
+
+  it.each([...HOLDING_STATES.map((state, index) => [state, `2027-08-${String(3 + index * 7).padStart(2, "0")}`, "taken"]), ["draft", "2027-09-14", "free"], ["rejected", "2027-09-21", "free"]])(
+    "shows a week held by a %s request as %s",
+    async (state, date, expected) => {
+      await holdSlot(date);
+      await getPool().query("update event_request set state = $1 where club_id = $2 and event_date = $3", [state, clubs[1], date]);
+      const preview = await (await series("preview", { request: base(0, date), weeks: 2 })).json();
+      expect(preview.weeks[0].status).toBe(expected);
+    },
+  );
 
   it("creates the kept weeks as drafts of one series, numbered by week, each with a history row", async () => {
     const response = await series("create", { request: base(0, "2027-05-04"), weeks: 3, skipWeeks: [2] });

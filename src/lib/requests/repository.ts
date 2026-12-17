@@ -106,6 +106,13 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
 }
 
 const EXCLUSION_VIOLATION = "23P01";
+
+/**
+ * The states in which a request holds its venue. The exclusion constraint event_request_no_overlap
+ * (db/migrations/002_venue_slot.sql) lists the same states; tests/integration/series.test.ts checks
+ * that the two agree, so the preview can never disagree with the submission check.
+ */
+export const HOLDING_STATES: readonly RequestState[] = ["submitted", "department_approved", "security_cleared", "approved", "changes_requested"];
 const NO_OVERLAP = "event_request_no_overlap";
 
 export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
@@ -269,11 +276,11 @@ export function sqlSeriesRepository(pool: Pool): SeriesRepository {
       const result = await pool.query(
         `select 1 from event_request
           where venue_id = $1
-            and state in ('submitted', 'department_approved', 'security_cleared', 'approved', 'changes_requested')
+            and state = any($6::text[])
             and slot && tstzrange(($2::date + $3::time) at time zone 'Asia/Kolkata',
                                   ($2::date + $4::time + make_interval(mins => $5)) at time zone 'Asia/Kolkata', '[)')
           limit 1`,
-        [venueId, eventDate, startsAt, endsAt, VENUE_GAP_MINUTES],
+        [venueId, eventDate, startsAt, endsAt, VENUE_GAP_MINUTES, HOLDING_STATES],
       );
       return (result.rowCount ?? 0) > 0;
     },
