@@ -25,3 +25,4 @@ under a new version heading with the date.
 - Organisers can save a draft request and list their club's requests, page by page; the first database migration and `npm run db:migrate` (REQ-002, #38).
 - Organisers can submit a draft; requests inside the notice period (7 days, 14 with outside guests) and audiences larger than the venue's seats are refused (REQ-003, REQ-005, #39).
 - A submitted request holds its venue and time, with 30 minutes free after it; the database refuses a second booking, even when two clubs submit at the same moment (REQ-004, REQ-027, #40).
+- Sprint 1 review (#41).
