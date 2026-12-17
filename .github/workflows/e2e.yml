@@ -1,11 +1,12 @@
-# End-to-end tests with Playwright. Not part of the pipeline in the template: run it by
-# hand from the Actions tab (Run workflow), optionally against your live address.
-# Phase 4: add `push: { branches: [main] }` and `pull_request:` under `on:` to make
-# every test level part of the pipeline.
+# End-to-end tests with Playwright, on every pull request and every push to main (INT-602).
+# Run it by hand from the Actions tab (Run workflow) to test the live address instead.
 
 name: End-to-end tests
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       base_url:
@@ -21,11 +22,30 @@ env:
 
 jobs:
   e2e:
-    name: Playwright smoke tests
+    name: Playwright end-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    # The application needs its database to answer at all, as in production: without one, every
+    # API route fails before it can check who is calling. Synthetic, throwaway data only.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       E2E_BASE_URL: ${{ inputs.base_url }}
+      DATABASE_URL: postgres://app:app@localhost:5432/app_e2e
     steps:
       - name: Check out the code
         uses: actions/checkout@v7
@@ -41,6 +61,10 @@ jobs:
 
       - name: Install the Chromium browser
         run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Create the tables
+        if: ${{ inputs.base_url == '' }}
+        run: npm run db:migrate
 
       - name: Build
         if: ${{ inputs.base_url == '' }}
