@@ -31,7 +31,7 @@ Purpose: every requirement traced to the design that satisfies it, the code that
 | REQ-023 To ask for equipment with my request | Sprint 2 | request_equipment, venue.stage_lighting | Planned: Sprint 2 | Unit and integration |
 | REQ-024 To block a venue for a date range with a reason | Sprint 2 | POST /api/venues/{venueId}/blocks, venue_block | Planned: Sprint 2 | Unit and integration |
 | REQ-025 To choose from the college's bookable venues with their capa | Sprint 2 | GET /api/venues, venue seed | Planned: Sprint 2 | Unit and integration |
-| REQ-026 Every request's fields checked against the agreed limits | Sprint 1 | RequestInput schema, zod schema, event_request checks | src/lib/requests/rules.ts | tests/unit/request-rules.test.ts |
+| REQ-026 Every request's fields checked against the agreed limits | Sprint 1 | RequestInput schema, zod schema, event_request checks | Partial: src/lib/requests/rules.ts (schema); routes use it in #5 | Partial: tests/unit/request-rules.test.ts; API tests in #5 |
 | REQ-027 At least 30 minutes between events in the same venue | Sprint 1 | event_request.slot (end plus 30 minutes), ADR-0004 | Planned: Sprint 1 | Unit and integration |
 | REQ-028 To send a request back with a comment asking for changes | Sprint 1 | transitions (send_back with comment), request_event.comment | Planned: Sprint 1 | Unit and integration |
 | QR-001 Performance at peak | Sprint 1 and 2 | Calendar cache, slot index, ADR-0002 | Planned: Sprint 1 and 2 | See test-strategy.md, Quality requirements |
