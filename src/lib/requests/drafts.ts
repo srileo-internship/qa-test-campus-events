@@ -1,6 +1,6 @@
 import type { Caller } from "@/lib/auth/caller";
 import { RequestError } from "@/lib/requests/errors";
-import type { EventRequest, RequestRepository } from "@/lib/requests/repository";
+import { REQUEST_STATES, type EventRequest, type ListFilter, type RequestRepository, type RequestState } from "@/lib/requests/repository";
 import { parseRequestInput } from "@/lib/requests/rules";
 
 // REQ-002: an organiser saves a draft for their own club. Drafts are checked against the field
@@ -47,6 +47,23 @@ export function readPage(params: URLSearchParams): { page: number; pageSize: num
 export async function listOwnRequests(caller: Caller, params: URLSearchParams, repo: RequestRepository) {
   if (caller.role !== "organiser" || !caller.clubId) throw new RequestError(403, "Only a club's organiser has a request list.");
   const page = readPage(params);
-  const { items, total } = await repo.listForClub(caller.clubId, page);
+  const filter = readFilter(params);
+  const { items, total } = await repo.listForClub(caller.clubId, page, filter);
   return { items, page: page.page, pageSize: page.pageSize, total };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Read the optional state and venueId filters (openapi.yaml, listRequests). Unknown values are refused, not ignored. */
+export function readFilter(params: URLSearchParams): ListFilter {
+  const state = params.get("state");
+  const venueId = params.get("venueId");
+  const fields: Record<string, string> = {};
+  if (state !== null && !(REQUEST_STATES as readonly string[]).includes(state)) fields.state = `state must be one of: ${REQUEST_STATES.join(", ")}.`;
+  if (venueId !== null && !UUID.test(venueId)) fields.venueId = "venueId must be a venue's ID.";
+  if (Object.keys(fields).length) throw new RequestError(400, "The filters are not valid.", fields);
+  return {
+    ...(state !== null ? { state: state as RequestState } : {}),
+    ...(venueId !== null ? { venueId } : {}),
+  };
 }

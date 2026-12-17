@@ -13,6 +13,7 @@ const submitted: EventRequest = {
   id: ID, state: "submitted", clubId: "6f1c9d2e-1b7a-4c3e-9a51-2d8f0e4b7c11", venueId: "0a2b4c6d-8e0f-4a1b-9c3d-5e7f9a1b3c5d",
   title: "Robotics club meet", description: "Monthly meeting of the robotics club to plan the line-follower contest entries.",
   eventDate: "2027-01-20", startsAt: "16:00", endsAt: "18:00", attendance: 40, outsideGuests: 0,
+  needsSecurity: false, lateCancellation: false,
 };
 
 const ownClassroom = { kind: "department_classroom" as VenueKind, departmentId: DEPT };

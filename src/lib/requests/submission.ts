@@ -31,10 +31,12 @@ export function collegeToday(now: Date = new Date()): string {
 }
 
 /** The fields of a stored request that the field rules check (everything but its id and state). */
+const SYSTEM_FIELDS = ["id", "state", "needsSecurity", "lateCancellation"] as const;
+
+/** The organiser's own fields of a stored request: everything except what the system sets or derives. */
 function inputOf(request: EventRequest): Record<string, unknown> {
   const fields: Record<string, unknown> = { ...request };
-  delete fields.id;
-  delete fields.state;
+  for (const key of SYSTEM_FIELDS) delete fields[key];
   return fields;
 }
 

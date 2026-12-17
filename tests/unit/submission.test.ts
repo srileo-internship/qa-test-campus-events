@@ -21,6 +21,8 @@ const draft: EventRequest = {
   endsAt: "18:00",
   attendance: 40,
   outsideGuests: 0,
+  needsSecurity: false,
+  lateCancellation: false,
 };
 
 function fakeRepo(request: EventRequest | null = draft, seats: number | null = 120): SubmissionRepository {

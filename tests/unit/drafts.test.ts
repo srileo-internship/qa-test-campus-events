@@ -135,6 +135,25 @@ describe("/api/requests handlers", () => {
     expect((await response.json()).fields).toEqual({ pageSize: "pageSize must be a whole number from 1 to 50." });
   });
 
+  it("refuses an unknown state filter instead of ignoring it (#52)", async () => {
+    const response = await getRequests({ getCaller: async () => organiser, repo: fakeRepo() })(new Request("http://local/api/requests?state=pending"));
+    expect(response.status).toBe(400);
+    expect((await response.json()).fields.state).toMatch(/^state must be one of: draft, submitted/);
+  });
+
+  it("refuses a venueId filter that is not an ID (#52)", async () => {
+    const response = await getRequests({ getCaller: async () => organiser, repo: fakeRepo() })(new Request("http://local/api/requests?venueId=hall-1"));
+    expect(response.status).toBe(400);
+    expect((await response.json()).fields).toEqual({ venueId: "venueId must be a venue's ID." });
+  });
+
+  it("passes the state and venue filters to the repository (#52)", async () => {
+    const repo = fakeRepo();
+    const venue = "0a2b4c6d-8e0f-4a1b-9c3d-5e7f9a1b3c5d";
+    await getRequests({ getCaller: async () => organiser, repo })(new Request(`http://local/api/requests?state=approved&venueId=${venue}`));
+    expect(repo.listForClub).toHaveBeenCalledWith(organiser.clubId, { page: 1, pageSize: 20 }, { state: "approved", venueId: venue });
+  });
+
   it("hides an unexpected failure behind a 500 without internal details", async () => {
     const repo = fakeRepo({ listForClub: vi.fn(async () => { throw new Error("connection refused at 10.0.0.5"); }) });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

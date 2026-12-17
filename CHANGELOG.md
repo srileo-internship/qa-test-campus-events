@@ -32,3 +32,8 @@ under a new version heading with the date.
 - Events that end after 20:00, have outside guests or more than 200 people wait for security after the department; security clears them (REQ-007, #46).
 - Clubs can preview a weekly series of 2 to 8 weeks (each week free, taken or too late), skip weeks, and save the rest as drafts of one series (CR-001, REQ-029, #49).
 - Sprint 2 review (#50).
+
+### Fixed
+
+- The request list honours its `state` and `venueId` filters and refuses unknown values (#52); every request carries `needsSecurity` and `lateCancellation`, as the contract requires (#53).
+
