@@ -97,10 +97,21 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
 
     markSubmitted(caller, requestId, fromState) {
       return inTransaction(pool, async (client) => {
-        const updated = await client.query<Row>(
-          `update event_request set state = 'submitted', updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
-          [requestId, fromState],
-        );
+        // The slot: start to end plus the gap, as a range in India Standard Time (ADR-0004).
+        let updated;
+        try {
+          updated = await client.query<Row>(
+            `update event_request
+                set state = 'submitted', updated_at = now(),
+                    slot = tstzrange((event_date + starts_at) at time zone 'Asia/Kolkata',
+                                     (event_date + ends_at + make_interval(mins => $3)) at time zone 'Asia/Kolkata', '[)')
+              where id = $1 and state = $2 returning ${COLUMNS}`,
+            [requestId, fromState, VENUE_GAP_MINUTES],
+          );
+        } catch (error) {
+          if ((error as { code?: string }).code === EXCLUSION_VIOLATION) throw new VenueTaken();
+          throw error;
+        }
         if (!updated.rows[0]) throw new StateChanged();
         await client.query("insert into request_event (request_id, actor_id, from_state, to_state) values ($1, $2, $3, 'submitted')", [
           requestId,
@@ -111,6 +122,18 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
       });
     },
   };
+}
+
+/** Minutes the estate office needs between two events in one venue (REQ-027). */
+export const VENUE_GAP_MINUTES = 30;
+const EXCLUSION_VIOLATION = "23P01";
+
+/** The venue is already held at an overlapping time, gap included (REQ-004, REQ-027). */
+export class VenueTaken extends Error {
+  constructor() {
+    super("The venue is taken at that time.");
+    this.name = "VenueTaken";
+  }
 }
 
 /** Another change reached the request between reading and writing it. */

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Caller } from "@/lib/auth/caller";
 import { postTransition } from "@/lib/requests/handlers";
 import type { EventRequest, SubmissionRepository } from "@/lib/requests/repository";
-import { StateChanged } from "@/lib/requests/repository";
+import { StateChanged, VenueTaken } from "@/lib/requests/repository";
 import { collegeToday, daysUntil, noticeProblem, submitRequest } from "@/lib/requests/submission";
 
 const CLUB = "6f1c9d2e-1b7a-4c3e-9a51-2d8f0e4b7c11";
@@ -101,7 +101,7 @@ describe("submitting a request (REQ-003)", () => {
   });
 
   it("refuses a request that is not a draft or sent back", async () => {
-    await expect(submitRequest(organiser, ID, fakeRepo({ ...draft, state: "approved" }), TODAY)).rejects.toMatchObject({ status: 409 });
+    await expect(submitRequest(organiser, ID, fakeRepo({ ...draft, state: "approved" }), TODAY)).rejects.toMatchObject({ status: 409, message: "This request cannot be submitted: it is approved." });
   });
 
   it("resubmits a request that was sent back for changes", async () => {
@@ -146,5 +146,15 @@ describe("POST /api/requests/{id}/transitions", () => {
     repo.markSubmitted = vi.fn(async () => { throw new StateChanged(); });
     const response = await call(JSON.stringify({ action: "submit" }), ID, repo);
     expect(response.status).toBe(409);
+  });
+
+  it("answers 409 with the message on the start time when the venue is taken", async () => {
+    const repo = fakeRepo();
+    repo.markSubmitted = vi.fn(async () => { throw new VenueTaken(); });
+    const response = await call(JSON.stringify({ action: "submit" }), ID, repo);
+    expect(response.status).toBe(409);
+    expect((await response.json()).fields).toEqual({
+      startsAt: "Another event holds this venue at an overlapping time, or less than 30 minutes before or after. Choose another time or venue.",
+    });
   });
 });
