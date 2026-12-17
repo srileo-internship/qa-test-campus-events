@@ -42,7 +42,7 @@ export async function submitRequest(caller: Caller, requestId: string, repo: Sub
   if (caller.role !== "organiser" || !caller.clubId) throw new RequestError(403, "Only the club's organiser can submit a request.");
   const request = await repo.findForClub(caller.clubId, requestId);
   if (!request) throw new RequestError(404, "Not found.");
-  if (!SUBMITTABLE.has(request.state)) throw new RequestError(409, `This request cannot be submitted: it is ${request.state.replace(/_/g, " ")}.`);
+  if (!SUBMITTABLE.has(request.state)) throw new RequestError(409, `A ${request.state.replace(/_/g, " ")} request cannot be submitted.`);
 
   // The stored draft was valid when saved; check it again, because the rules may have tightened.
   const parsed = parseRequestInput(inputOf(request));

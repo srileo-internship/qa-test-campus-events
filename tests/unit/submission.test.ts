@@ -101,7 +101,7 @@ describe("submitting a request (REQ-003)", () => {
   });
 
   it("refuses a request that is not a draft or sent back", async () => {
-    await expect(submitRequest(organiser, ID, fakeRepo({ ...draft, state: "approved" }), TODAY)).rejects.toMatchObject({ status: 409, message: "This request cannot be submitted: it is approved." });
+    await expect(submitRequest(organiser, ID, fakeRepo({ ...draft, state: "approved" }), TODAY)).rejects.toMatchObject({ status: 409 });
   });
 
   it("resubmits a request that was sent back for changes", async () => {

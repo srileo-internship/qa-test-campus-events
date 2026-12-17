@@ -125,7 +125,7 @@ erDiagram
 
 ## Workflow states
 
-`draft`, `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`, `rejected`, `cancelled`. Active states for the venue exclusion constraint and the per-club limit: `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`. The allowed transitions are listed in `srs.md` (Workflow states) and enforced only in the domain layer's `transition()` function.
+`draft`, `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`, `rejected`, `cancelled`. Active states for the venue exclusion constraint and the per-club limit: `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`. The constraint in `002_venue_slot.sql` lists them literally, so a change to the states needs a migration that replaces the constraint in the same pull request. The slot is set at submission; an edit of the date, time or venue (REQ-012) must clear or recompute it in the same transaction. The allowed transitions are listed in `srs.md` (Workflow states) and enforced only in the domain layer's `transition()` function.
 
 ## Migrations and seed data
 

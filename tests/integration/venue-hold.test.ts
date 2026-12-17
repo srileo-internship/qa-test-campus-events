@@ -57,6 +57,20 @@ describe.skipIf(!process.env.DATABASE_URL)("holding a venue at submission", () =
     expect((await submitNew(1, "2027-02-02", "12:30", "13:00")).response.status).toBe(200);
   });
 
+  it("refuses an event ending 15 minutes before a held slot starts, and accepts one ending 30 minutes before", async () => {
+    expect((await submitNew(0, "2027-02-07", "14:00", "16:00")).response.status).toBe(200);
+    expect((await submitNew(1, "2027-02-07", "12:00", "13:45")).response.status).toBe(409);
+    expect((await submitNew(1, "2027-02-07", "12:00", "13:30")).response.status).toBe(200);
+  });
+
+  it("stores the slot in India Standard Time, from the start to 30 minutes after the end", async () => {
+    const { id } = await submitNew(0, "2027-02-06", "10:00", "12:00");
+    const stored = await getPool().query<{ lower: Date; upper: Date }>("select lower(slot) as lower, upper(slot) as upper from event_request where id = $1", [id]);
+    // 10:00 IST is 04:30 UTC; 12:00 IST plus 30 minutes is 12:30 IST, 07:00 UTC.
+    expect(stored.rows[0].lower.toISOString()).toBe("2027-02-06T04:30:00.000Z");
+    expect(stored.rows[0].upper.toISOString()).toBe("2027-02-06T07:00:00.000Z");
+  });
+
   it("frees the slot at once when the holding request is cancelled", async () => {
     const first = await submitNew(0, "2027-02-03", "10:00", "12:00");
     await getPool().query("update event_request set state = 'cancelled' where id = $1", [first.id]);
