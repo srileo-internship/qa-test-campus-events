@@ -71,6 +71,30 @@ describe.skipIf(!process.env.DATABASE_URL)("holding a venue at submission", () =
     expect(stored.rows[0].upper.toISOString()).toBe("2027-02-06T07:00:00.000Z");
   });
 
+  // One case per entry of the active-state list in 002_venue_slot.sql. The approval transitions do
+  // not exist yet (sprint 2), so these set the state directly; the constraint is what is under test.
+  const holdsWhen = async (state: string, eventDate: string) => {
+    const first = await submitNew(0, eventDate, "10:00", "12:00");
+    await getPool().query("update event_request set state = $2 where id = $1", [first.id, state]);
+    return (await submitNew(1, eventDate, "10:00", "12:00")).response.status;
+  };
+
+  it.each([
+    ["changes_requested", "2027-03-01"],
+    ["department_approved", "2027-03-02"],
+    ["security_cleared", "2027-03-03"],
+    ["approved", "2027-03-04"],
+  ])("keeps the venue held while the request is %s (active list entry)", async (state, date) => {
+    expect(await holdsWhen(state, date)).toBe(409);
+  });
+
+  it.each([
+    ["rejected", "2027-03-05"],
+    ["cancelled", "2027-03-06"],
+  ])("frees the venue once the request is %s (not in the active list)", async (state, date) => {
+    expect(await holdsWhen(state, date)).toBe(200);
+  });
+
   it("frees the slot at once when the holding request is cancelled", async () => {
     const first = await submitNew(0, "2027-02-03", "10:00", "12:00");
     await getPool().query("update event_request set state = 'cancelled' where id = $1", [first.id]);

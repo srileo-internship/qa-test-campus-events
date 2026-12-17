@@ -83,6 +83,9 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
   }
 }
 
+const EXCLUSION_VIOLATION = "23P01";
+const NO_OVERLAP = "event_request_no_overlap";
+
 export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
   return {
     async findForClub(clubId, requestId) {
@@ -109,7 +112,8 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
             [requestId, fromState, VENUE_GAP_MINUTES],
           );
         } catch (error) {
-          if ((error as { code?: string }).code === EXCLUSION_VIOLATION) throw new VenueTaken();
+          const { code, constraint } = error as { code?: string; constraint?: string };
+          if (code === EXCLUSION_VIOLATION && constraint === NO_OVERLAP) throw new VenueTaken();
           throw error;
         }
         if (!updated.rows[0]) throw new StateChanged();
@@ -124,7 +128,6 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
   };
 }
 
-const EXCLUSION_VIOLATION = "23P01";
 
 /** The venue is already held at an overlapping time, gap included (REQ-004, REQ-027). */
 export class VenueTaken extends Error {
