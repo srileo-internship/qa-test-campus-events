@@ -1,6 +1,7 @@
 import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
 import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
+import type { SeriesRepository } from "@/lib/requests/series";
 import type { VenueKind, VenueOwnership } from "@/lib/requests/workflow";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
@@ -256,5 +257,49 @@ export function sqlApprovalRepository(pool: Pool): ApprovalRepository {
     },
 
     moveState: moveStateWith(pool),
+  };
+}
+
+export function sqlSeriesRepository(pool: Pool): SeriesRepository {
+  return {
+    venueExists: (venueId) => sqlRequestRepository(pool).venueExists(venueId),
+
+    async slotTaken(venueId, eventDate, startsAt, endsAt) {
+      // The same range the submission stores (ADR-0004), compared with the active requests' slots.
+      const result = await pool.query(
+        `select 1 from event_request
+          where venue_id = $1
+            and state in ('submitted', 'department_approved', 'security_cleared', 'approved', 'changes_requested')
+            and slot && tstzrange(($2::date + $3::time) at time zone 'Asia/Kolkata',
+                                  ($2::date + $4::time + make_interval(mins => $5)) at time zone 'Asia/Kolkata', '[)')
+          limit 1`,
+        [venueId, eventDate, startsAt, endsAt, VENUE_GAP_MINUTES],
+      );
+      return (result.rowCount ?? 0) > 0;
+    },
+
+    createSeries(caller, base, weeks, weeksTotal) {
+      return inTransaction(pool, async (client) => {
+        const series = await client.query<{ id: string }>("insert into event_series (club_id, created_by, weeks) values ($1, $2, $3) returning id", [
+          base.clubId,
+          caller.userId,
+          weeksTotal,
+        ]);
+        const created: EventRequest[] = [];
+        for (const { week, eventDate } of weeks) {
+          const inserted = await client.query<Row>(
+            `insert into event_request (club_id, venue_id, title, description, event_date, starts_at, ends_at, attendance, outside_guests,
+               coordinator_email, created_by, series_id, week_no)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning ${COLUMNS}`,
+            [base.clubId, base.venueId, base.title, base.description, eventDate, base.startsAt, base.endsAt, base.attendance, base.outsideGuests,
+              base.coordinatorEmail ?? null, caller.userId, series.rows[0].id, week],
+          );
+          const request = toRequest(inserted.rows[0]);
+          await client.query("insert into request_event (request_id, actor_id, from_state, to_state) values ($1, $2, null, 'draft')", [request.id, caller.userId]);
+          created.push(request);
+        }
+        return created;
+      });
+    },
   };
 }

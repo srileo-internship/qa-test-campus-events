@@ -61,7 +61,7 @@ Ms Raghavan asked (change request session, 17 Dec 2026, issue #42): a club can a
 
 - REQ-022, the estate office's next-day list (5 h), as the client chose (C6).
 - REQ-001, sign-in (8 h), moves to sprint 3 again. Until it lands, the API stays closed (401) and acceptance is shown through the tested API. This is the biggest cost of the change, and the client agreed the series is more important before the fest.
-- Approving a series (3 h) is shared with REQ-006 rather than added as a separate story.
+- Approving a series (3 h) and submitting all its weeks at once move to sprint 3 (#47): sprint 2 delivers the preview and the creation of a series, each week as an ordinary draft that can already be submitted and approved on its own.
 
 ## Client's answer
 
