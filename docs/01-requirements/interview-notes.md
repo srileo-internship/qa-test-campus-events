@@ -95,20 +95,113 @@ questions are follow-ups and carry neither line.
 
 ## Session 1
 
-_Date, who you spoke to and their role. Then each question and a short summary of the answer, numbered so you can refer to it later (Q1, Q2 …). End with what changed in your understanding and the follow-up questions it raised. Write facts, not impressions: "Up to 120 requests a day in exam weeks", not "they are busy"._
+17 Dec 2026, with Ms Deepa Raghavan (client, Events Coordinator), in the portal. Focus: the approval
+rules, the booking rule and volumes.
+
+- S1-Q1 · The double booking last month: who signed and when was it found? Both forms were signed by
+  their HoDs before reaching the events office; she found out only when she checked the room
+  register. She could not give the order of signatures.
+- S1-Q2 · Which approvals does each kind of event need? A club meeting goes to its HoD and then to the
+  events office; security for "some events", she was not sure which (followed up in S2-Q1 to Q3).
+- S1-Q3 · Would she accept the HoD's approval alone? Not for the Main Auditorium or the seminar halls;
+  a club meeting in a department's own classroom "is one thing" (conflict X1, settled in S3-Q13).
+- S1-Q4 · Which approvals survive a change? If the date, time or venue changes, everyone signs again;
+  a change of title or description keeps the signatures.
+- S1-Q5 · Two requests for the same venue and time? First come, first served; the slot is held from
+  submission, and freed at once when a request is rejected or cancelled.
+- S1-Q6 · The notice period? "A week for most things", to be confirmed. Confirmed rule: 7 days, or
+  14 days with outside guests (from her answer and the security rule in session 2).
+- S1-Q7 · Late requests: refuse or allow exceptions? Refuse. She did not want exceptions decided by a
+  HoD alone. (I recorded "no exceptions in release 1" in the SRS.)
+- S1-Q8 · Volumes? About 60 requests a month (15 a week), up to 25 in the week before the fest.
+
+What changed: the venue check must happen at submission, not at the end, because that is where the
+double booking slipped through. Follow-ups raised: the security rules, the estate office's timings.
 
 ## Session 2
 
-_Same structure as session 1. Start by confirming anything from session 1 you were unsure about. Ask for numbers wherever the answer could be measured: how many, how fast, how long, how often._
+17 Dec 2026, Ms Raghavan speaking for security, the clubs and the estate office. Focus: security,
+visibility, the workflow and the request form.
+
+- S2-Q1 · Mr Kulkarni (security): anything ending after 19:00, and anything with outside guests, needs
+  clearance.
+- S2-Q2 · Sneha (clubs): clubs were told security matters only after 21:00, and guest lectures with
+  one or two speakers did not go to security (conflict X2).
+- S2-Q3 · Settled: clearance is needed when the event ends after 20:00, when any outside guest comes,
+  or when expected attendance is above 200. Every other request skips security.
+- S2-Q4 · Security may clear with free-text conditions ("must end by 21:30, two guards at the gate");
+  the organiser and the events office see them.
+- S2-Q5 · A request that needs clearance must name a faculty coordinator by college email; security
+  will not clear it without one.
+- S2-Q6 · Gap between events (Mr Bhat): not answered in this session (closed in S3-Q1).
+- S2-Q7 · Venue blocking: the events office blocks a venue for a date range with a reason; nothing can
+  be requested there on those dates.
+- S2-Q8 · Notifications: in the app and by email, with any comment the approver wrote.
+- S2-Q9 · Visibility: approved events on a weekly calendar for everyone signed in; waiting requests
+  only for the organiser and the people who must approve them.
+- S2-Q10 · Website: approved events of the next 30 days (title, club, venue, date, time); nothing
+  about requests that are not approved.
+- S2-Q11 · Gap, pressed: still not answered (see S3-Q1).
+- S2-Q12 · Capacity: attendance may not exceed the seats. Main Auditorium 600, Open Air Theatre 1,000,
+  Seminar Halls 1 and 2 120 each, department classrooms 60 each (four departments).
+- S2-Q13 · Gap, asked again: not answered.
+- S2-Q14 · Sign-in: college addresses ending in @netravati.example only; roles organiser, department
+  approver, security, events office; each organiser belongs to one club, each club to one department.
+- S2-Q15 · The request form: title, club, venue, date, start and end, attendance, outside guests,
+  description. Limits confirmed later: title 5 to 100 characters, times between 07:00 and 22:00 with
+  the end after the start, attendance at least 1, guests 0 or more, description 50 to 1,000.
+- S2-Q16 · Stages: draft, submitted, department approved, security cleared (only when needed),
+  approved; any approver can reject or send back, the organiser can cancel.
+- S2-Q17 · Sent back: the organiser edits and resubmits; it returns to the step that asked, and
+  earlier approvals stand.
+- S2-Q18 · The events office's morning view: everything waiting, grouped by step, oldest first.
+
+What changed: security is a conditional step, not a fixed one, and the conditions are part of the
+request.
 
 ## Session 3
 
-_Same structure. Use this session to close open questions and to check your understanding of the scope with the client. Delete this section's guidance and write "Not held" if you needed only two sessions._
+17 Dec 2026, Ms Raghavan for the estate office, security and the clubs. Focus: closing open points
+and the quality needs.
+
+- S3-Q1 · Gap (Mr Bhat): at least 30 minutes between one event's end and the next start in a venue.
+- S3-Q2 · Attendance above the seats is refused.
+- S3-Q3 · A rejection needs a reason of at least 20 characters; a rejected request cannot be
+  resubmitted, but can be copied into a new draft.
+- S3-Q4 · At most 5 requests waiting per club, so nobody block-books before the fest.
+- S3-Q5 · If a department approver has not acted for 3 working days, the events office may approve
+  on the department's behalf; the history shows it.
+- S3-Q6 · The events office can cancel an approved event with a reason; the organiser is told at once.
+- S3-Q7 · Each evening the estate office needs a printable list of the next day's approved events per
+  venue, with times and equipment.
+- S3-Q8 · Equipment: a projector, up to 4 microphones, stage lighting only in the Main Auditorium.
+- S3-Q9 · An organiser can cancel any time before the start; within 48 hours is a late cancellation.
+- S3-Q10 · Peak: about 400 students open the calendar at once when the fest schedule goes out, and up
+  to 25 requests a day; everything should answer within about 2 seconds with no failures.
+- S3-Q11 · Accessibility: keyboard only on every page, 360-pixel phones, WCAG 2.1 AA, errors next to
+  the field and read out by screen readers.
+- S3-Q12 · Audit: the full history of every request (state, who, comment, time), kept 5 years after
+  the event, including cancelled and rejected requests.
+- S3-Q13 · Settled X1 (below).
+
+What changed: the quality requirements now have numbers, and the last conflict is closed.
 
 ## Contradictions and how they were resolved
 
-_Stakeholders sometimes want different things. For each conflict you found: what each person said (with the question number), why both cannot be true, the question you asked to resolve it, and the agreed outcome. A strong entry shows that the resolution came from the client, not from your guess._
+- X1 · Prof. Chandran: once the HoD approves, the event is approved; Ms Raghavan: nothing is approved
+  until the events office approves (S1-Q3). Both cannot hold for the same event. I asked the client to
+  settle it (S3-Q13). Agreed by Ms Raghavan: an event in a department's own classroom is approved once
+  its department approver (and security when needed) has approved; an event in a shared venue (Main
+  Auditorium, Open Air Theatre, either seminar hall) also needs the events office's final approval,
+  given last. Recorded as REQ-010.
+- X2 · Mr Kulkarni: clearance for anything ending after 19:00 or with outside guests (S2-Q1); Sneha:
+  clubs were told only after 21:00, and small guest lectures never went to security (S2-Q2). I asked
+  the client to settle it (S2-Q3). Agreed: clearance when the event ends after 20:00, has any outside
+  guest, or expects more than 200 people. Recorded as REQ-007.
 
 ## Open questions
 
-_Anything still unanswered, who can answer it and by when, and which requirement depends on it. If nothing is open, say so. Every open question should also appear as an assumption in `srs.md`._
+- Whether a recurring club meeting can be one request (assumption A1 in the SRS), for Ms Raghavan at
+  the start of phase 2. REQ-002 and the data model depend on it.
+- Which working days count for the 3-day rule (A2), for Ms Raghavan in phase 2. REQ-020 depends on it.
+- The priorities of the should stories (A4), to confirm with Ms Raghavan at the start of phase 2.

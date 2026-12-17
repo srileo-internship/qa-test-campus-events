@@ -9,15 +9,15 @@ Written by `npm run check:env` (`scripts/check-environment.mjs`) on 2026-12-17. 
 | Item | Value |
 | --- | --- |
 | Operating system | macOS 27.2.1 (arm64) |
-| Date of the check | 2026-12-17 04:38 UTC |
-| Node.js running this script | v24.13.0 |
+| Date of the check | 2026-12-17 05:30 UTC |
+| Node.js running this script | v22.24.0 |
 
 ## Tools
 
 | Tool | Required | Found version | Status |
 | --- | --- | --- | --- |
 | Git | Yes | 2.54.0 | OK |
-| Node.js | Yes | 24.13.0 | Works, but the pipeline uses 22 (see .nvmrc) |
+| Node.js | Yes | 22.24.0 | OK |
 | npm | Yes | 11.6.2 | OK |
 | Docker or Podman | Yes | docker 29.6.1 | OK |
 | PostgreSQL client (psql) | No | Not found | Not found (optional) |
@@ -29,11 +29,11 @@ All required tools were found.
 
 ## Notes
 
-- **Node.js 24 instead of 22.** My laptop already had Node.js 24.13.0 for another project, and the
-  check reports it as working but different from the pipeline's version 22 in `.nvmrc`. I kept 24
-  for now because `npm ci`, `npm test` and `npm run build` all pass on it. To catch any difference
-  before the pipeline does, I will install 22 with `nvm install 22 && nvm use` (nvm reads `.nvmrc`)
-  before phase 3, when I start writing application code.
+- **Node.js 22, after starting on 24.** My laptop had Node.js 24.13.0 for another project, and the
+  first check reported it as working but different from the pipeline's version 22 in `.nvmrc`. After
+  the G0 review I switched before writing any application code: `npx -p node@22` for one-off
+  commands now, and `nvm install 22 && nvm use` (nvm reads `.nvmrc`) in my shell. This check ran on
+  Node.js 22.24.0, the same major version as the pipeline.
 - **Docker runs through Colima, not Docker Desktop.** On this Mac the `docker` command talks to a
   Colima virtual machine, so the check finds Docker 29.6.1 even when the machine is stopped. The
   first time I ran `docker info` it failed with "Cannot connect to the Docker daemon". Fix: start

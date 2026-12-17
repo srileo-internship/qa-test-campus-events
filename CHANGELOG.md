@@ -16,3 +16,4 @@ under a new version heading with the date.
 - Repository linked to the internship portal with its identity token, and the environment check
   recorded with set-up notes (#2).
 - Project description, author profile and first questions on the client brief (#3).
+- Requirements specification with 25 user stories, quality requirements, roles and workflow states, the record of three client interviews and the risk register (#29).
