@@ -1,10 +1,11 @@
 import { getCaller } from "@/lib/auth/caller";
 import { getPool } from "@/lib/db";
 import { defaultToday, postTransition } from "@/lib/requests/handlers";
-import { sqlSubmissionRepository } from "@/lib/requests/repository";
+import { sqlApprovalRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
 
-// POST moves a request through the workflow; this release supports submit (REQ-003). See openapi.yaml.
+// POST moves a request through the workflow: submit (REQ-003) and department approval (REQ-006). See openapi.yaml.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return postTransition({ getCaller, repo: sqlSubmissionRepository(getPool()), today: defaultToday })(request, id);
+  const pool = getPool();
+  return postTransition({ getCaller, repo: sqlSubmissionRepository(pool), approvals: sqlApprovalRepository(pool), today: defaultToday })(request, id);
 }

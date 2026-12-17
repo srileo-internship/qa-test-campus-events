@@ -11,11 +11,11 @@ Purpose: every requirement traced to the design that satisfies it, the code that
 | REQ-003 To submit my draft for approval | Sprint 1 | POST /api/requests/{id}/transitions (submit), domain notice rule | src/lib/requests/submission.ts, src/app/api/requests/[id]/transitions/route.ts | tests/unit/submission.test.ts, tests/integration/submission.test.ts |
 | REQ-004 My venue and time to be held as soon as I submit | Sprint 1 | event_request.slot exclusion constraint, ADR-0004 | db/migrations/002_venue_slot.sql, src/lib/requests/repository.ts (markSubmitted) | tests/integration/venue-hold.test.ts |
 | REQ-005 Expected attendance to fit the venue | Sprint 1 | venue.seats, domain capacity rule | Partial: checked at submission in src/lib/requests/submission.ts; the form's message comes with the Request form (#4) | tests/unit/submission.test.ts |
-| REQ-006 To approve or reject requests from my own department's clubs | Sprint 1 | transitions (approve), app_user.department_id | Planned: Sprint 1 | Unit and integration |
+| REQ-006 To approve or reject requests from my own department's clubs | Sprint 2 | transitions (approve), app_user.department_id | src/lib/requests/approval.ts, workflow.ts, sqlApprovalRepository | tests/unit/approval.test.ts, tests/integration/approval.test.ts |
 | REQ-007 Requests that need my clearance to reach me before they can  | Sprint 1 | event_request.needs_security, transitions (clear) | Planned: Sprint 1 | Unit and integration |
 | REQ-008 To clear a request with written conditions | Sprint 2 | event_request.security_conditions, Request detail | Planned: Sprint 2 | Unit and integration |
 | REQ-009 Every request that needs my clearance to name a faculty coor | Sprint 2 | event_request.coordinator_email | Planned: Sprint 2 | Unit and integration |
-| REQ-010 To give the final approval for events in shared venues | Sprint 1 | venue.kind, transitions (approve by events office) | Planned: Sprint 1 | Unit and integration |
+| REQ-010 To give the final approval for events in shared venues | Sprint 2 | venue.kind, transitions (approve by events office) | Partial: stateAfterDepartment in src/lib/requests/workflow.ts sends shared venues on to the events office; the office's approval comes next | tests/unit/approval.test.ts |
 | REQ-011 To fix a request that was sent back for changes and resubmit | Sprint 1 | transitions (send_back), request_event | Planned: Sprint 1 | Unit and integration |
 | REQ-012 Earlier approvals to be cleared when the date, time or venue | Sprint 1 | PATCH /api/requests/{id}, domain change rule | Planned: Sprint 1 | Unit and integration |
 | REQ-013 To reject a request with a reason | Sprint 2 | transitions (reject), POST /api/requests/{id}/copy | Planned: Sprint 2 | Unit and integration |

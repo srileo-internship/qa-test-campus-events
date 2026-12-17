@@ -2,8 +2,9 @@ import type { Caller } from "@/lib/auth/caller";
 import { errorResponse, invalid, unauthorised } from "@/lib/http/errors";
 import { createDraft, listOwnRequests } from "@/lib/requests/drafts";
 import { RequestError } from "@/lib/requests/errors";
-import { StateChanged, VenueTaken, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
-import { VENUE_GAP_MINUTES } from "@/lib/requests/rules";
+import { approveAsDepartment } from "@/lib/requests/approval";
+import { StateChanged, VenueTaken, type ApprovalRepository, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { parseTransitionInput, VENUE_GAP_MINUTES } from "@/lib/requests/rules";
 import { collegeToday, submitRequest } from "@/lib/requests/submission";
 
 // HTTP for /api/requests, independent of Next.js so it can be tested with a real database and an
@@ -61,12 +62,11 @@ export function getRequests(deps: Deps) {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Actions this release supports; the others in the contract arrive with the approval stories in sprint 2. */
-const AVAILABLE_ACTIONS = new Set(["submit"]);
 
 export interface TransitionDeps {
   getCaller: () => Promise<Caller | null>;
   repo: SubmissionRepository;
+  approvals: ApprovalRepository;
   today: () => string;
 }
 
@@ -77,11 +77,14 @@ export function postTransition(deps: TransitionDeps) {
       if (!caller) return unauthorised();
       if (!UUID.test(requestId)) return errorResponse(404, "Not found.");
       const json = await readJson(request);
-      const action = json.ok && typeof json.body === "object" && json.body !== null ? (json.body as { action?: unknown }).action : undefined;
-      if (typeof action !== "string" || !AVAILABLE_ACTIONS.has(action)) {
-        return invalid({ action: "This action is not available yet." });
+      const input = parseTransitionInput(json.ok ? json.body : null);
+      if (!input.ok) return invalid(input.fields);
+      switch (input.value.action) {
+        case "submit":
+          return Response.json(await submitRequest(caller, requestId, deps.repo, deps.today()));
+        case "approve":
+          return Response.json(await approveAsDepartment(caller, requestId, deps.approvals));
       }
-      return Response.json(await submitRequest(caller, requestId, deps.repo, deps.today()));
     });
 }
 

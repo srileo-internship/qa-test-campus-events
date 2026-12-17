@@ -120,9 +120,12 @@ paths:
       description: |
         Who may act is decided by the domain layer from the request's state, its
         venue and the caller's role (see srs.md, Workflow states). A move that is
-        not allowed returns 409. Sprint 1 implements submit only; the other
-        actions answer 400 ("This action is not available yet.") on the action
-        field until their stories land: the body names an action the server
+        not allowed returns 409. Submit (REQ-003) and the department's approve (REQ-006) are
+        implemented; the other actions answer 400 ("This action is not available
+        yet.") on the action field until their stories land. submit and approve
+        take no other field: any extra field, such as state, is refused with 400
+        naming that field ("state cannot be sent with this action."). comment
+        and conditions belong to send_back, reject and clear when those land: the body names an action the server
         cannot perform, so it is a bad request rather than a state conflict. An id
         that is not a UUID answers 404.
       tags: [approvals]
@@ -338,12 +341,24 @@ components:
               item: { type: string, enum: [projector, microphone, stage_lighting] }
               quantity: { type: integer, minimum: 1, maximum: 4 }
     TransitionInput:
-      type: object
-      required: [action]
-      properties:
-        action: { type: string, enum: [submit, approve, clear, send_back, reject, cancel] }
-        comment: { type: string, maxLength: 1000, description: "Required for send_back; at least 20 characters for reject." }
-        conditions: { type: string, maxLength: 500, description: "Security conditions, for clear." }
+      description: |
+        The actions implemented so far. Each takes no field but action; an extra
+        field is refused with 400 naming it. send_back (with a comment), reject
+        (with a reason of at least 20 characters), clear (with optional
+        conditions) and cancel join this list when their stories land.
+      oneOf:
+        - type: object
+          required: [action]
+          additionalProperties: false
+          properties:
+            action: { type: string, const: submit }
+        - type: object
+          required: [action]
+          additionalProperties: false
+          properties:
+            action: { type: string, const: approve }
+      discriminator:
+        propertyName: action
     EventRequest:
       allOf:
         - $ref: "#/components/schemas/RequestInput"

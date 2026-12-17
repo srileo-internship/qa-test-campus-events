@@ -1,6 +1,7 @@
 import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
 import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
+import type { VenueKind, VenueOwnership } from "@/lib/requests/workflow";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
 
@@ -38,6 +39,11 @@ const COLUMNS = `id, club_id, venue_id, title, description, to_char(event_date, 
   to_char(starts_at, 'HH24:MI') as starts_at, to_char(ends_at, 'HH24:MI') as ends_at, attendance, outside_guests,
   coordinator_email, state`;
 
+/** COLUMNS for queries that join event_request as r with other tables, written out so no name is ambiguous. */
+const JOINED_COLUMNS = `r.id, r.club_id, r.venue_id, r.title, r.description, to_char(r.event_date, 'YYYY-MM-DD') as event_date,
+  to_char(r.starts_at, 'HH24:MI') as starts_at, to_char(r.ends_at, 'HH24:MI') as ends_at, r.attendance, r.outside_guests,
+  r.coordinator_email, r.state`;
+
 export function toRequest(row: Row): EventRequest {
   return {
     id: row.id,
@@ -60,6 +66,13 @@ export interface SubmissionRepository {
   venueSeats(venueId: string): Promise<number | null>;
   /** Move the request from `fromState` to submitted, with its history row; throws StateChanged if it moved meanwhile. */
   markSubmitted(caller: Caller, requestId: string, fromState: RequestState): Promise<EventRequest>;
+}
+
+export interface ApprovalRepository {
+  /** The request with its venue's ownership, if its club belongs to the department; null otherwise. */
+  findForDepartment(departmentId: string, requestId: string): Promise<{ request: EventRequest; venue: VenueOwnership } | null>;
+  /** Move the request from `from` to `to` with its history row; throws StateChanged if it moved meanwhile. */
+  moveState(caller: Caller, requestId: string, from: RequestState, to: RequestState, comment?: string): Promise<EventRequest>;
 }
 
 export interface RequestRepository {
@@ -181,6 +194,39 @@ export function sqlRequestRepository(pool: Pool): RequestRepository {
         pool.query<{ total: number }>("select count(*)::int as total from event_request where club_id = $1", [clubId]),
       ]);
       return { items: items.rows.map(toRequest), total: count.rows[0].total };
+    },
+  };
+}
+
+export function sqlApprovalRepository(pool: Pool): ApprovalRepository {
+  return {
+    async findForDepartment(departmentId, requestId) {
+      const result = await pool.query<Row & { venue_kind: VenueKind; venue_department_id: string | null }>(
+        `select ${JOINED_COLUMNS}, v.kind as venue_kind, v.department_id as venue_department_id
+           from event_request r join club c on c.id = r.club_id join venue v on v.id = r.venue_id
+          where r.id = $1 and c.department_id = $2`,
+        [requestId, departmentId],
+      );
+      const row = result.rows[0];
+      return row ? { request: toRequest(row), venue: { kind: row.venue_kind, departmentId: row.venue_department_id } } : null;
+    },
+
+    moveState(caller, requestId, from, to, comment) {
+      return inTransaction(pool, async (client) => {
+        const updated = await client.query<Row>(
+          `update event_request set state = $3, updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
+          [requestId, from, to],
+        );
+        if (!updated.rows[0]) throw new StateChanged();
+        await client.query("insert into request_event (request_id, actor_id, from_state, to_state, comment) values ($1, $2, $3, $4, $5)", [
+          requestId,
+          caller.userId,
+          from,
+          to,
+          comment ?? null,
+        ]);
+        return toRequest(updated.rows[0]);
+      });
     },
   };
 }
