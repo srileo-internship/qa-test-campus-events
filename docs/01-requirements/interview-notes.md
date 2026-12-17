@@ -141,10 +141,10 @@ visibility, the workflow and the request form.
   only for the organiser and the people who must approve them.
 - S2-Q10 · Website: approved events of the next 30 days (title, club, venue, date, time); nothing
   about requests that are not approved.
-- S2-Q11 · Gap, pressed: still not answered (see S3-Q1).
+- S2-Q11 · Gap, pressed: still not answered; closed in S3-Q1.
 - S2-Q12 · Capacity: attendance may not exceed the seats. Main Auditorium 600, Open Air Theatre 1,000,
   Seminar Halls 1 and 2 120 each, department classrooms 60 each (four departments).
-- S2-Q13 · Gap, asked again: not answered.
+- S2-Q13 · Gap, asked again: not answered here; closed in S3-Q1 (30 minutes).
 - S2-Q14 · Sign-in: college addresses ending in @netravati.example only; roles organiser, department
   approver, security, events office; each organiser belongs to one club, each club to one department.
 - S2-Q15 · The request form: title, club, venue, date, start and end, attendance, outside guests,
@@ -196,10 +196,18 @@ What changed: the quality requirements now have numbers, and the last conflict i
   given last. Recorded as REQ-010.
 - X2 · Mr Kulkarni: clearance for anything ending after 19:00 or with outside guests (S2-Q1); Sneha:
   clubs were told only after 21:00, and small guest lectures never went to security (S2-Q2). I asked
-  the client to settle it (S2-Q3). Agreed: clearance when the event ends after 20:00, has any outside
+  the client to settle it (S2-Q3). Agreed by Ms Raghavan: clearance when the event ends after 20:00, has any outside
   guest, or expects more than 200 people. Recorded as REQ-007.
 
 ## Open questions
+
+- QR-001's load shape: Ms Raghavan said "around 400 students open the calendar at once" and
+  "within about two seconds" (S3-Q10). I did not ask whether that is 400 at the same moment or over
+  an hour, nor for a percentile. To confirm at the first phase 2 meeting; the load test in QR-001
+  depends on it.
+- Exclusions not raised in the interviews (posters, calendar filters, approving several requests at
+  once, a security summary page, recording actual attendance): to put to Ms Raghavan at the first
+  phase 2 meeting and record her answer with the date.
 
 - Whether a recurring club meeting can be one request (assumption A1 in the SRS), for Ms Raghavan at
   the start of phase 2. REQ-002 and the data model depend on it.
