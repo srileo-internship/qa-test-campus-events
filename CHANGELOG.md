@@ -28,3 +28,4 @@ under a new version heading with the date.
 - Sprint 1 review (#41).
 - Sprint 2 plan, CR-001 impact analysis and REQ-029 (#43).
 - Department approvers approve their own department's submitted requests; a classroom event without security needs is approved at once, a shared venue waits for the events office (REQ-006, #44).
+- Department approvers can send a request back with a comment; the organiser sees it in the history and resubmits to the department (REQ-028, #45).

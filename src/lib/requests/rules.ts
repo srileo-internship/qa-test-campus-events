@@ -104,9 +104,24 @@ export function parseRequestInput(raw: unknown): { ok: true; value: RequestInput
 }
 
 /** Actions this release supports on POST /api/requests/{id}/transitions (openapi.yaml TransitionInput). */
+export const COMMENT_MAX = 1000;
+
 export const transitionInputSchema = z.discriminatedUnion(
   "action",
-  [z.object({ action: z.literal("submit") }).strict(), z.object({ action: z.literal("approve") }).strict()],
+  [
+    z.object({ action: z.literal("submit") }).strict(),
+    z.object({ action: z.literal("approve") }).strict(),
+    z
+      .object({
+        action: z.literal("send_back"),
+        comment: z
+          .string({ error: "Write what the organiser must change." })
+          .trim()
+          .min(1, "Write what the organiser must change.")
+          .max(COMMENT_MAX, `Keep the comment to ${COMMENT_MAX.toLocaleString("en-IN")} characters.`),
+      })
+      .strict(),
+  ],
   { error: "This action is not available yet." },
 );
 
