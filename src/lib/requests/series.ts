@@ -88,8 +88,8 @@ export async function previewSeries(caller: Caller, raw: unknown, repo: SeriesRe
 
 async function previewParsed({ base, weeks, skip }: ParsedSeries, repo: SeriesRepository, today: string): Promise<PreviewWeek[]> {
   // The checks every week shares, as for a single request: the venue exists and seats the audience.
-  const seats = seatProblem(await repo.venueSeats(base.venueId), base.attendance);
-  if (seats) throw new RequestError(400, "Some fields need attention.", { [`request.${seats.field}`]: seats.message });
+  const seatRefusal = seatProblem(await repo.venueSeats(base.venueId), base.attendance);
+  if (seatRefusal) throw new RequestError(400, "Some fields need attention.", { [`request.${seatRefusal.field}`]: seatRefusal.message });
   return Promise.all(
     weeklyDates(base.eventDate, weeks).map(async (eventDate, index) => {
       const status: WeekStatus = noticeProblem(eventDate, base.outsideGuests, today)

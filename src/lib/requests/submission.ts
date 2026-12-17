@@ -62,7 +62,7 @@ export async function submitRequest(caller: Caller, requestId: string, repo: Sub
 
   const late = noticeProblem(request.eventDate, request.outsideGuests, today);
   if (late) throw new RequestError(400, "This request is too late.", { eventDate: late });
-  const seats = seatProblem(await repo.venueSeats(request.venueId), request.attendance);
-  if (seats) throw new RequestError(400, "Some fields need attention.", { [seats.field]: seats.message });
+  const seatRefusal = seatProblem(await repo.venueSeats(request.venueId), request.attendance);
+  if (seatRefusal) throw new RequestError(400, "Some fields need attention.", { [seatRefusal.field]: seatRefusal.message });
   return repo.markSubmitted(caller, request.id, request.state);
 }

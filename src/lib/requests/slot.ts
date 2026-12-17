@@ -5,8 +5,9 @@
 export const VENUE_TIME_ZONE = "Asia/Kolkata";
 
 // The only expressions a slot may be built from: the stored row's columns (submission) or the
-// series preview's placeholders. The compiler refuses anything else, so a value from a request can
-// never be spliced into the SQL; values always travel as query parameters.
+// series preview's placeholders. The types prove that the two callers pass these and nothing else;
+// they are erased at run time and a cast could get past them. What protects the query is that
+// every value travels as a query parameter, never in this text.
 type SlotDate = "event_date" | "$2::date";
 type SlotStart = "starts_at" | "$3::time";
 type SlotEnd = "ends_at" | "$4::time";
