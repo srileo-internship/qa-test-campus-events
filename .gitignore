@@ -1,5 +1,5 @@
 # Dependencies
-node_modules/
+/node_modules
 
 # Next.js build output (a leading slash means "at the repository root only")
 /.next/
