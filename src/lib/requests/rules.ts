@@ -103,9 +103,12 @@ export function parseRequestInput(raw: unknown): { ok: true; value: RequestInput
   return { ok: false, fields };
 }
 
-/** Actions this release supports on POST /api/requests/{id}/transitions (openapi.yaml TransitionInput). */
 export const COMMENT_MAX = 1000;
 
+/** Characters as people count them: code points, so an emoji counts once, not twice. */
+const characters = (value: string) => [...value].length;
+
+/** Actions this release supports on POST /api/requests/{id}/transitions (openapi.yaml TransitionInput). */
 export const transitionInputSchema = z.discriminatedUnion(
   "action",
   [
@@ -118,7 +121,7 @@ export const transitionInputSchema = z.discriminatedUnion(
           .string({ error: "Write what the organiser must change." })
           .trim()
           .min(1, "Write what the organiser must change.")
-          .max(COMMENT_MAX, `Keep the comment to ${COMMENT_MAX.toLocaleString("en-IN")} characters.`),
+          .refine((value) => characters(value) <= COMMENT_MAX, `Keep the comment to ${COMMENT_MAX.toLocaleString("en-IN")} characters.`),
       })
       .strict(),
   ],

@@ -6,8 +6,8 @@ import { stateAfterDepartment } from "@/lib/requests/workflow";
 // REQ-006: a department approver approves a submitted request from a club of their own department.
 
 /** The request waiting at the caller's department step, or the refusal that applies. */
-async function waitingForDepartment(caller: Caller, requestId: string, repo: ApprovalRepository) {
-  if (caller.role !== "department_approver" || !caller.departmentId) throw new RequestError(403, "Only a department approver can act at this step.");
+async function waitingForDepartment(caller: Caller, requestId: string, repo: ApprovalRepository, verb: "approve" | "send back") {
+  if (caller.role !== "department_approver" || !caller.departmentId) throw new RequestError(403, `Only a department approver can ${verb} at this step.`);
   const found = await repo.findForDepartment(caller.departmentId, requestId);
   if (!found) throw new RequestError(404, "Not found.");
   if (found.request.state !== "submitted") {
@@ -17,7 +17,7 @@ async function waitingForDepartment(caller: Caller, requestId: string, repo: App
 }
 
 export async function approveAsDepartment(caller: Caller, requestId: string, repo: ApprovalRepository): Promise<EventRequest> {
-  const found = await waitingForDepartment(caller, requestId, repo);
+  const found = await waitingForDepartment(caller, requestId, repo, "approve");
   return repo.moveState(caller, requestId, "submitted", stateAfterDepartment(found.request, found.venue, found.departmentId));
 }
 
@@ -26,6 +26,6 @@ export async function approveAsDepartment(caller: Caller, requestId: string, rep
  * the comment in the history and resubmits; the request then returns to the department (REQ-011).
  */
 export async function sendBackAsDepartment(caller: Caller, requestId: string, comment: string, repo: ApprovalRepository): Promise<EventRequest> {
-  await waitingForDepartment(caller, requestId, repo);
+  await waitingForDepartment(caller, requestId, repo, "send back");
   return repo.moveState(caller, requestId, "submitted", "changes_requested", comment);
 }

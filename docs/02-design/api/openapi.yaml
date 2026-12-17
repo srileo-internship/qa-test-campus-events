@@ -361,7 +361,7 @@ components:
           additionalProperties: false
           properties:
             action: { type: string, const: send_back }
-            comment: { type: string, minLength: 1, maxLength: 1000, description: "What the organiser must change; shown to them in the history." }
+            comment: { type: string, minLength: 1, maxLength: 1000, description: "What the organiser must change; shown to them in the history. The server trims it first, so a blank comment is refused with 400 on comment; the limit counts characters (an emoji counts once)." }
       discriminator:
         propertyName: action
     EventRequest:

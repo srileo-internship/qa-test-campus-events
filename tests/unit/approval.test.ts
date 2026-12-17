@@ -116,6 +116,17 @@ describe("sending a request back (REQ-028)", () => {
     expect(parseTransitionInput({ action: "send_back", comment: "x".repeat(1000) }).ok).toBe(true);
   });
 
+  it("counts characters as people do: 1,000 emoji are accepted and 1,001 refused", () => {
+    expect(parseTransitionInput({ action: "send_back", comment: "🎭".repeat(1000) }).ok).toBe(true);
+    expect(parseTransitionInput({ action: "send_back", comment: "🎭".repeat(1001) })).toEqual({ ok: false, fields: { comment: "Keep the comment to 1,000 characters." } });
+  });
+
+  it("keeps each action's own refusal wording for the wrong role", async () => {
+    const organiser = { userId: "o-1", role: "organiser" as const, clubId: "c" };
+    await expect(approveAsDepartment(organiser, ID, fakeRepo())).rejects.toMatchObject({ message: "Only a department approver can approve at this step." });
+    await expect(sendBackAsDepartment(organiser, ID, "Fix it.", fakeRepo())).rejects.toMatchObject({ message: "Only a department approver can send back at this step." });
+  });
+
   it("refuses a comment sent with approve, by name", () => {
     expect(parseTransitionInput({ action: "approve", comment: "Looks fine" })).toEqual({ ok: false, fields: { comment: "comment cannot be sent with this action." } });
   });
