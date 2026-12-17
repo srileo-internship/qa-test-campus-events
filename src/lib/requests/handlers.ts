@@ -2,7 +2,8 @@ import type { Caller } from "@/lib/auth/caller";
 import { errorResponse, invalid, unauthorised } from "@/lib/http/errors";
 import { createDraft, listOwnRequests } from "@/lib/requests/drafts";
 import { RequestError } from "@/lib/requests/errors";
-import { StateChanged, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { StateChanged, VenueTaken, type RequestRepository, type SubmissionRepository } from "@/lib/requests/repository";
+import { VENUE_GAP_MINUTES } from "@/lib/requests/rules";
 import { collegeToday, submitRequest } from "@/lib/requests/submission";
 
 // HTTP for /api/requests, independent of Next.js so it can be tested with a real database and an
@@ -19,6 +20,11 @@ async function respond(work: () => Promise<Response>): Promise<Response> {
   } catch (error) {
     if (error instanceof RequestError) return errorResponse(error.status, error.message, error.fields);
     if (error instanceof StateChanged) return errorResponse(409, "The request changed meanwhile. Reload it and try again.");
+    if (error instanceof VenueTaken) {
+      return errorResponse(409, "The venue is taken at that time.", {
+        startsAt: `Another event holds this venue at an overlapping time, or less than ${VENUE_GAP_MINUTES} minutes before or after. Choose another time or venue.`,
+      });
+    }
     // Log the event and the error's code only: a database error can carry the values it failed on.
     const code = (error as { code?: unknown }).code;
     console.error(JSON.stringify({ event: "requests_api_failed", code: typeof code === "string" ? code : "unknown" }));

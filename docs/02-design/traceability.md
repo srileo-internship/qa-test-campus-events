@@ -9,7 +9,7 @@ Purpose: every requirement traced to the design that satisfies it, the code that
 | REQ-001 To sign in with my college email address | Sprint 1 | Auth.js Google, app_user, ADR-0003 | Planned: Sprint 1 | Unit and integration |
 | REQ-002 To save a draft request with the event's details | Sprint 1 | POST /api/requests, event_request, Request form | Partial: API in src/lib/requests/drafts.ts, repository.ts, src/app/api/requests/route.ts; the Request form screen comes with sign-in (#4) in sprint 2 | tests/unit/drafts.test.ts, tests/integration/drafts.test.ts |
 | REQ-003 To submit my draft for approval | Sprint 1 | POST /api/requests/{id}/transitions (submit), domain notice rule | src/lib/requests/submission.ts, src/app/api/requests/[id]/transitions/route.ts | tests/unit/submission.test.ts, tests/integration/submission.test.ts |
-| REQ-004 My venue and time to be held as soon as I submit | Sprint 1 | event_request.slot exclusion constraint, ADR-0004 | Planned: Sprint 1 | Unit and integration |
+| REQ-004 My venue and time to be held as soon as I submit | Sprint 1 | event_request.slot exclusion constraint, ADR-0004 | db/migrations/002_venue_slot.sql, src/lib/requests/repository.ts (markSubmitted) | tests/integration/venue-hold.test.ts |
 | REQ-005 Expected attendance to fit the venue | Sprint 1 | venue.seats, domain capacity rule | Partial: checked at submission in src/lib/requests/submission.ts; the form's message comes with the Request form (#4) | tests/unit/submission.test.ts |
 | REQ-006 To approve or reject requests from my own department's clubs | Sprint 1 | transitions (approve), app_user.department_id | Planned: Sprint 1 | Unit and integration |
 | REQ-007 Requests that need my clearance to reach me before they can  | Sprint 1 | event_request.needs_security, transitions (clear) | Planned: Sprint 1 | Unit and integration |
@@ -32,7 +32,7 @@ Purpose: every requirement traced to the design that satisfies it, the code that
 | REQ-024 To block a venue for a date range with a reason | Sprint 2 | POST /api/venues/{venueId}/blocks, venue_block | Planned: Sprint 2 | Unit and integration |
 | REQ-025 To choose from the college's bookable venues with their capa | Sprint 2 | GET /api/venues, venue seed | Planned: Sprint 2 | Unit and integration |
 | REQ-026 Every request's fields checked against the agreed limits | Sprint 1 | RequestInput schema, zod schema, event_request checks | src/lib/requests/rules.ts, used by src/lib/requests/drafts.ts | tests/unit/request-rules.test.ts, tests/unit/drafts.test.ts |
-| REQ-027 At least 30 minutes between events in the same venue | Sprint 1 | event_request.slot (end plus 30 minutes), ADR-0004 | Planned: Sprint 1 | Unit and integration |
+| REQ-027 At least 30 minutes between events in the same venue | Sprint 1 | event_request.slot (end plus 30 minutes), ADR-0004 | Partial: the 30-minute gap is in the stored slot (db/migrations/002_venue_slot.sql); the form's message comes with the Request form (#4) | tests/integration/venue-hold.test.ts |
 | REQ-028 To send a request back with a comment asking for changes | Sprint 1 | transitions (send_back with comment), request_event.comment | Planned: Sprint 1 | Unit and integration |
 | QR-001 Performance at peak | Sprint 1 and 2 | Calendar cache, slot index, ADR-0002 | Planned: Sprint 1 and 2 | See test-strategy.md, Quality requirements |
 | QR-002 Volumes | Sprint 1 and 2 | Pagination on list endpoints | Planned: Sprint 1 and 2 | See test-strategy.md, Quality requirements |

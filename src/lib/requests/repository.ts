@@ -1,6 +1,6 @@
-import type { Pool, PoolClient } from "pg";
+import type { Pool, PoolClient, QueryResult } from "pg";
 import type { Caller } from "@/lib/auth/caller";
-import type { RequestInput } from "@/lib/requests/rules";
+import { VENUE_GAP_MINUTES, type RequestInput } from "@/lib/requests/rules";
 
 // All SQL for event requests (ADR-0005): parameterised queries only, one transaction per command.
 
@@ -83,6 +83,9 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
   }
 }
 
+const EXCLUSION_VIOLATION = "23P01";
+const NO_OVERLAP = "event_request_no_overlap";
+
 export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
   return {
     async findForClub(clubId, requestId) {
@@ -97,10 +100,22 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
 
     markSubmitted(caller, requestId, fromState) {
       return inTransaction(pool, async (client) => {
-        const updated = await client.query<Row>(
-          `update event_request set state = 'submitted', updated_at = now() where id = $1 and state = $2 returning ${COLUMNS}`,
-          [requestId, fromState],
-        );
+        // The slot: start to end plus the gap, as a range in India Standard Time (ADR-0004).
+        let updated: QueryResult<Row>;
+        try {
+          updated = await client.query<Row>(
+            `update event_request
+                set state = 'submitted', updated_at = now(),
+                    slot = tstzrange((event_date + starts_at) at time zone 'Asia/Kolkata',
+                                     (event_date + ends_at + make_interval(mins => $3)) at time zone 'Asia/Kolkata', '[)')
+              where id = $1 and state = $2 returning ${COLUMNS}`,
+            [requestId, fromState, VENUE_GAP_MINUTES],
+          );
+        } catch (error) {
+          const { code, constraint } = error as { code?: string; constraint?: string };
+          if (code === EXCLUSION_VIOLATION && constraint === NO_OVERLAP) throw new VenueTaken();
+          throw error;
+        }
         if (!updated.rows[0]) throw new StateChanged();
         await client.query("insert into request_event (request_id, actor_id, from_state, to_state) values ($1, $2, $3, 'submitted')", [
           requestId,
@@ -111,6 +126,15 @@ export function sqlSubmissionRepository(pool: Pool): SubmissionRepository {
       });
     },
   };
+}
+
+
+/** The venue is already held at an overlapping time, gap included (REQ-004, REQ-027). */
+export class VenueTaken extends Error {
+  constructor() {
+    super("The venue is taken at that time.");
+    this.name = "VenueTaken";
+  }
 }
 
 /** Another change reached the request between reading and writing it. */

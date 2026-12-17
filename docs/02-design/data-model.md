@@ -79,7 +79,7 @@ erDiagram
 | event_date | date | No | | |
 | starts_at | time | No | Check: between 07:00 and 22:00 | |
 | ends_at | time | No | Check: ends_at > starts_at and <= 22:00 | |
-| slot | tstzrange | No | Exclusion constraint (venue_id with =, slot with &&) where state is active | Slot is the event time plus 30 minutes after the end (REQ-004, REQ-027) |
+| slot | tstzrange | Yes (set at submission) | Exclusion constraint (venue_id with =, slot with &&) where state is active | Slot is the event time plus 30 minutes after the end (REQ-004, REQ-027) |
 | attendance | integer | No | Check: >= 1 | Capacity checked against venue.seats (REQ-005) |
 | outside_guests | integer | No | Check: >= 0 | |
 | coordinator_email | text | Yes | Check: ends with @netravati.example | Required when security clearance is needed (REQ-009) |
@@ -125,8 +125,8 @@ erDiagram
 
 ## Workflow states
 
-`draft`, `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`, `rejected`, `cancelled`. Active states for the venue exclusion constraint and the per-club limit: `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`. The allowed transitions are listed in `srs.md` (Workflow states) and enforced only in the domain layer's `transition()` function.
+`draft`, `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`, `rejected`, `cancelled`. Active states for the venue exclusion constraint and the per-club limit: `submitted`, `department_approved`, `security_cleared`, `approved`, `changes_requested`. The constraint in `002_venue_slot.sql` lists them literally, so a change to the states needs a migration that replaces the constraint in the same pull request. The slot is set at submission; an edit of the date, time or venue (REQ-012) must clear or recompute it in the same transaction. The allowed transitions are listed in `srs.md` (Workflow states) and enforced only in the domain layer's `transition()` function.
 
 ## Migrations and seed data
 
-Numbered SQL migrations in `db/migrations/` run on deploy with `npm run db:migrate` (`scripts/migrate.mjs`, which records each file in `schema_migrations` and takes an advisory lock so two runners cannot apply the same file), never edited after merging. Sprint 1 adds the tables in the order the stories need them: `001_requests.sql` (#5), then the slot and its constraint (#7). The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.
+Numbered SQL migrations in `db/migrations/` run on deploy with `npm run db:migrate` (`scripts/migrate.mjs`, which records each file in `schema_migrations` and takes an advisory lock so two runners cannot apply the same file), never edited after merging. Sprint 1 adds the tables in the order the stories need them: `001_requests.sql` (#5), then `002_venue_slot.sql` with the slot and its exclusion constraint (#7). The slot is set when a request is submitted, from the start to the end plus 30 minutes, in India Standard Time. The seed creates the 4 departments, the 8 venues with their seats, and synthetic users and clubs for tests; no real personal data.
