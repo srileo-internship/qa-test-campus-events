@@ -3,7 +3,7 @@ import { migrate } from "../../scripts/migrate.mjs";
 import type { Caller } from "@/lib/auth/caller";
 import { closePool, getPool } from "@/lib/db";
 import { postRequest, postTransition } from "@/lib/requests/handlers";
-import { sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
+import { sqlApprovalRepository, sqlRequestRepository, sqlSubmissionRepository } from "@/lib/requests/repository";
 
 // REQ-004 and REQ-027 against the real exclusion constraint (ADR-0004). Each test uses its own date.
 describe.skipIf(!process.env.DATABASE_URL)("holding a venue at submission", () => {
@@ -37,7 +37,7 @@ describe.skipIf(!process.env.DATABASE_URL)("holding a venue at submission", () =
       }),
     );
     const id = (await created.json()).id as string;
-    const response = await postTransition({ getCaller: async () => caller, repo: sqlSubmissionRepository(getPool()), today: () => TODAY })(
+    const response = await postTransition({ getCaller: async () => caller, repo: sqlSubmissionRepository(getPool()), approvals: sqlApprovalRepository(getPool()), today: () => TODAY })(
       new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body: JSON.stringify({ action: "submit" }) }),
       id,
     );

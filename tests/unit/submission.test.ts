@@ -117,7 +117,7 @@ describe("submitting a request (REQ-003)", () => {
 
 describe("POST /api/requests/{id}/transitions", () => {
   const call = (body: string, id = ID, repo = fakeRepo(), caller: Caller | null = organiser) =>
-    postTransition({ getCaller: async () => caller, repo, today: () => TODAY })(new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body }), id);
+    postTransition({ getCaller: async () => caller, repo, approvals: { findForDepartment: vi.fn(async () => null), moveState: vi.fn() }, today: () => TODAY })(new Request(`http://local/api/requests/${id}/transitions`, { method: "POST", body }), id);
 
   it("answers 200 with the submitted request", async () => {
     const response = await call(JSON.stringify({ action: "submit" }));
@@ -136,7 +136,7 @@ describe("POST /api/requests/{id}/transitions", () => {
   });
 
   it("answers 400 on the action field for an action this release does not support", async () => {
-    const response = await call(JSON.stringify({ action: "approve" }));
+    const response = await call(JSON.stringify({ action: "reject" }));
     expect(response.status).toBe(400);
     expect((await response.json()).fields).toEqual({ action: "This action is not available yet." });
   });

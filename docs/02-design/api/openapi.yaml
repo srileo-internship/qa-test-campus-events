@@ -120,9 +120,9 @@ paths:
       description: |
         Who may act is decided by the domain layer from the request's state, its
         venue and the caller's role (see srs.md, Workflow states). A move that is
-        not allowed returns 409. Sprint 1 implements submit only; the other
-        actions answer 400 ("This action is not available yet.") on the action
-        field until their stories land: the body names an action the server
+        not allowed returns 409. Submit (REQ-003) and the department's approve (REQ-006) are
+        implemented; the other actions answer 400 ("This action is not available
+        yet.") on the action field until their stories land: the body names an action the server
         cannot perform, so it is a bad request rather than a state conflict. An id
         that is not a UUID answers 404.
       tags: [approvals]

@@ -102,3 +102,25 @@ export function parseRequestInput(raw: unknown): { ok: true; value: RequestInput
   }
   return { ok: false, fields };
 }
+
+/** Actions this release supports on POST /api/requests/{id}/transitions (openapi.yaml TransitionInput). */
+export const transitionInputSchema = z.discriminatedUnion(
+  "action",
+  [z.object({ action: z.literal("submit") }).strict(), z.object({ action: z.literal("approve") }).strict()],
+  { error: "This action is not available yet." },
+);
+
+export type TransitionInput = z.infer<typeof transitionInputSchema>;
+
+/** Validate a transition body; on failure, one message per field, like the request fields. */
+export function parseTransitionInput(raw: unknown): { ok: true; value: TransitionInput } | { ok: false; fields: FieldErrors } {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { ok: false, fields: { action: "This action is not available yet." } };
+  const result = transitionInputSchema.safeParse(raw);
+  if (result.success) return { ok: true, value: result.data };
+  const fields: FieldErrors = Object.create(null) as FieldErrors;
+  for (const issue of result.error.issues) {
+    const key = issue.code === "unrecognized_keys" ? issue.keys[0] : issue.path.length ? issue.path.join(".") : "action";
+    if (!Object.hasOwn(fields, key)) fields[key] = issue.code === "unrecognized_keys" ? `${key} cannot be sent with this action.` : issue.message;
+  }
+  return { ok: false, fields };
+}
