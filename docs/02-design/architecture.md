@@ -70,3 +70,4 @@ A free hosting tier for the application (ADR-0002) with a managed PostgreSQL fre
 - [ADR-0003: Sign-in with Google restricted to the college domain](adr/0003-authentication.md)
 - [ADR-0004: Enforce venue clashes in the database](adr/0004-venue-clash-in-the-database.md)
 - [ADR-0005: Plain SQL through a repository instead of an ORM](adr/0005-data-access.md)
+- [ADR-0006: Series data access stays in the request repository](adr/0006-series-data-access-in-the-request-repository.md)

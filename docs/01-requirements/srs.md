@@ -178,6 +178,7 @@ Acceptance criteria:
 
 - Given a request approved by its department, when the organiser changes the venue, then every approval is cleared and the request is submitted again.
 - Given the same request, when the organiser changes only the title, then the approvals stay.
+- Given a weekly series approved as a whole, when the organiser changes the venue of week 3 only, then only week 3 goes back for approval and the other weeks stay approved (CR-001, C1; not built yet, #47).
 
 REQ-013 · As an approver, I want to reject a request with a reason, so that the club knows why.
 
@@ -198,6 +199,7 @@ Acceptance criteria:
 - Given an event 3 days away, when I cancel, then it is cancelled and the venue is free.
 - Given an event starting in 30 hours, when I cancel, then it is cancelled and recorded as a late cancellation.
 - Given an event that has started, when I try to cancel, then it is refused.
+- Given a weekly series, when the organiser cancels week 2 only, then week 2 is cancelled and its venue freed, the other weeks stay, and a cancellation within 48 hours of week 2's start is recorded as late for that week (CR-001, C2; not built yet, #47).
 
 REQ-015 · As any signed-in user, I want to see a weekly calendar of approved events, so that I know what is on.
 
@@ -243,6 +245,7 @@ Acceptance criteria:
 
 - Given a club with 4 waiting requests, when it submits another, then it is accepted.
 - Given a club with 5 waiting requests, when it submits a sixth, then it is refused with the limit in the message.
+- Given a club with 4 waiting requests, when it submits a 6-week series, then it is accepted, because a series counts as one request towards the limit (CR-001, C4; not built yet, #47).
 
 REQ-020 · As the events office, I want to approve on a department's behalf when its approver has not acted for 3 working days, so that requests do not stall.
 
@@ -288,6 +291,7 @@ Acceptance criteria:
 
 - Given Seminar Hall 2 blocked from 2 to 6 March for exams, when a club requests it on 4 March, then the request is refused with the reason.
 - Given an organiser, when they try to block a venue, then it is refused.
+- Given an approved weekly series in Seminar Hall 2, when the events office blocks the hall for a date that one week falls on, then that week is flagged to the club, the estate office and the events office instead of staying on the calendar as if it goes ahead (CR-001, C5; not built yet, #47).
 
 REQ-025 · As an organiser, I want to choose from the college's bookable venues with their capacities, so that I pick a hall that fits.
 

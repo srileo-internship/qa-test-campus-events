@@ -19,7 +19,8 @@ Mostly met. Approvers can approve (department), send back with a comment and cle
 ## Not delivered
 
 - Submitting and approving a series together (#47): proposed for sprint 3, not yet agreed with the client.
-- List filters by state and venue (the gap found at G3): not started; carried to sprint 3.
+- The series screens: the API accepts a series, but the Request form's "Repeat weekly" option and week list (ui.md) come in sprint 3, with the form itself.
+- List filters by state and venue (the gap found at G3): not started in sprint 2; fixed during testing (#52, #59).
 - Moved out by the change request, as CR-001-impact.md agreed: sign-in (REQ-001) and the next-day list (REQ-022).
 
 ## Change request against its estimate
