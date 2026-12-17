@@ -1,0 +1,77 @@
+name: Defect
+description: Behaviour that differs from the specification, written so someone else can reproduce it.
+title: "Defect: "
+labels: [defect]
+body:
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One line naming what fails and where.
+      placeholder: Saving a request with an empty title shows a server error
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps from a known starting point, with the exact data you entered.
+      placeholder: |
+        1. Sign in as …
+        2. Open …
+        3. Enter … and select …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen, with the requirement ID if one applies.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happens instead. Paste error messages as text; add screenshots below.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "Critical: data loss, security hole or no workaround. Major: a feature fails, a workaround exists. Minor: works with friction. Trivial: cosmetic."
+      options:
+        - critical
+        - major
+        - minor
+        - trivial
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Where you saw it.
+      placeholder: |
+        Local or live: …
+        Commit: …
+        Browser and version: …
+        Operating system: …
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement ID
+      description: The requirement the defect breaks, if one applies.
+      placeholder: REQ-014
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, log lines (without personal data) and how often it happens.
+    validations:
+      required: false

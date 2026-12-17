@@ -1,0 +1,60 @@
+name: Change request
+description: A change the client asked for after the requirements were agreed.
+title: "CR-___: "
+labels: [change-request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Record the request exactly as the client made it, then analyse its impact in
+        `docs/03-implementation/change-requests/CR-___-impact.md` before you change any code.
+  - type: input
+    id: requested-by
+    attributes:
+      label: Requested by and when
+      placeholder: Client contact, date of the conversation
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: The request
+      description: What the client asked for, in their words.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason
+      description: Why the client needs it. Ask if they did not say.
+    validations:
+      required: true
+  - type: input
+    id: affected
+    attributes:
+      label: Affected requirements
+      description: The requirement IDs this change adds, alters or removes.
+      placeholder: REQ-004, REQ-009
+    validations:
+      required: true
+  - type: input
+    id: impact
+    attributes:
+      label: Impact analysis
+      description: The path of the impact analysis document.
+      placeholder: docs/03-implementation/change-requests/CR-001-impact.md
+    validations:
+      required: false
+  - type: dropdown
+    id: decision
+    attributes:
+      label: Decision
+      description: Choose "pending analysis" now. Edit the issue when the client decides after reading your impact analysis.
+      options:
+        - pending analysis
+        - approved
+        - approved with changes
+        - deferred
+        - rejected
+    validations:
+      required: true

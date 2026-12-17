@@ -1,0 +1,56 @@
+name: Story
+description: One user story from the backlog, with acceptance criteria the client can test.
+title: "REQ-___ "
+labels: [story]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One story per issue. The story and its ID must match `docs/01-requirements/srs.md`.
+        Title: the requirement ID, then the user and the outcome, for example
+        "REQ-014 Member renews a borrowed book".
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: Who needs what, and why. Name a real role from the brief, not "the user".
+      placeholder: As a …, I want …, so that …
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Conditions the client can check. Include at least one case where the action must fail.
+      placeholder: |
+        - Given …, when …, then …
+        - Given …, when …, then …
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement ID
+      description: The ID of this story in the specification.
+      placeholder: REQ-001
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How much the client needs it, agreed in the interviews.
+      options:
+        - must
+        - should
+        - could
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimate in hours
+      description: Your estimate before you start, including tests and documents. Compare it with the actual time in the sprint review.
+      placeholder: "6"
+    validations:
+      required: true

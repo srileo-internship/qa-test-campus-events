@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: Your project API
+  version: 0.1.0
+  summary: The contract for every HTTP endpoint your application serves.
+  description: |
+    Reviewed at gate G2 and kept current with the code. Add every path your
+    application serves, with request bodies, responses (including errors) and
+    the role each one requires. Validate this file in the Swagger Editor
+    (https://editor.swagger.io/) before you commit it.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Report that the application is running and which commit it runs
+      description: |
+        Used by the program's deployment gate, which fetches it over HTTPS and
+        compares `commit` with the submitted commit. Needs no sign-in.
+      tags:
+        - operations
+      security: []
+      responses:
+        "200":
+          description: The application is running.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so the answer is never cached.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+                commit: 3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+        - commit
+      properties:
+        status:
+          type: string
+          const: ok
+        commit:
+          type: string
+          description: The Git commit the deployment was built from, or `unknown`.
+      additionalProperties: true
+tags:
+  - name: operations
+    description: Endpoints for running and monitoring the application.

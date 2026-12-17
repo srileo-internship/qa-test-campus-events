@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Next.js build output (a leading slash means "at the repository root only")
+/.next/
+/out/
+/build/
+/next-env.d.ts
+*.tsbuildinfo
+
+# Tests and coverage. docs/04-testing/coverage/coverage-summary.json is committed.
+/coverage/
+docs/04-testing/coverage/.tmp/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# Environment files hold secrets: never commit them. .env.example is the exception.
+.env
+.env.*
+!.env.example
+
+# Hosting tools
+.vercel/
+
+# Logs and system files
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db

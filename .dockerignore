@@ -1,0 +1,22 @@
+# Keep the build context small and free of secrets.
+.git/
+.github/
+.next/
+node_modules/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+docs/
+tests/
+scripts/
+*.md
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are recorded in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Add an entry under
+"Unreleased" in the same pull request as the change. When you tag a release, move those entries
+under a new version heading with the date.
+
+## [Unreleased]
+
+### Added
+
+- Project created from the Srileo internship Full-Stack template: Next.js application with a
+  `/health` endpoint, unit, integration and end-to-end test setup, pipeline and document stubs.
