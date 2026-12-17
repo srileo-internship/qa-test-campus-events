@@ -51,7 +51,9 @@ export async function submitRequest(caller: Caller, requestId: string, repo: Sub
   const late = noticeProblem(request.eventDate, request.outsideGuests, today);
   if (late) throw new RequestError(400, "This request is too late.", { eventDate: late });
   const seats = await repo.venueSeats(request.venueId);
-  if (seats !== null && request.attendance > seats) {
+  // Fail closed: a venue that cannot be found is a refusal, never "no limit".
+  if (seats === null) throw new RequestError(400, "Some fields need attention.", { venueId: "This venue is no longer available. Choose another venue." });
+  if (request.attendance > seats) {
     throw new RequestError(400, "Some fields need attention.", { attendance: `This venue seats ${seats}; expected attendance cannot be higher.` });
   }
   return repo.markSubmitted(caller, request.id, request.state);

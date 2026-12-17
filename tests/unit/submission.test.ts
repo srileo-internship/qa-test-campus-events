@@ -78,6 +78,24 @@ describe("submitting a request (REQ-003)", () => {
     await expect(submitRequest(organiser, ID, fakeRepo({ ...draft, attendance: 120 }), TODAY)).resolves.toMatchObject({ state: "submitted" });
   });
 
+  it("refuses when the venue cannot be found, instead of skipping the seat rule", async () => {
+    const repo = fakeRepo(draft, null);
+    await expect(submitRequest(organiser, ID, repo, TODAY)).rejects.toMatchObject({
+      status: 400,
+      fields: { venueId: "This venue is no longer available. Choose another venue." },
+    });
+    expect(repo.markSubmitted).not.toHaveBeenCalled();
+  });
+
+  it("re-checks the stored draft against the field rules and returns their messages", async () => {
+    const repo = fakeRepo({ ...draft, title: "Meet" });
+    await expect(submitRequest(organiser, ID, repo, TODAY)).rejects.toMatchObject({
+      status: 400,
+      fields: { title: "The title needs at least 5 characters." },
+    });
+    expect(repo.markSubmitted).not.toHaveBeenCalled();
+  });
+
   it("answers 404 for another club's request, so its existence is not confirmed", async () => {
     await expect(submitRequest(organiser, ID, fakeRepo(null), TODAY)).rejects.toMatchObject({ status: 404 });
   });
@@ -120,7 +138,7 @@ describe("POST /api/requests/{id}/transitions", () => {
   it("answers 400 on the action field for an action this release does not support", async () => {
     const response = await call(JSON.stringify({ action: "approve" }));
     expect(response.status).toBe(400);
-    expect((await response.json()).fields).toEqual({ action: "Choose an action. This release supports submit." });
+    expect((await response.json()).fields).toEqual({ action: "This action is not available yet." });
   });
 
   it("answers 409 when the request changed between reading and writing", async () => {

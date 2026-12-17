@@ -58,7 +58,7 @@ export function toRequest(row: Row): EventRequest {
 export interface SubmissionRepository {
   findForClub(clubId: string, requestId: string): Promise<EventRequest | null>;
   venueSeats(venueId: string): Promise<number | null>;
-  /** Move the request from `fromState` to submitted, with its history row; null if it moved meanwhile. */
+  /** Move the request from `fromState` to submitted, with its history row; throws StateChanged if it moved meanwhile. */
   markSubmitted(caller: Caller, requestId: string, fromState: RequestState): Promise<EventRequest>;
 }
 

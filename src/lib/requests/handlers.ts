@@ -73,7 +73,7 @@ export function postTransition(deps: TransitionDeps) {
       const json = await readJson(request);
       const action = json.ok && typeof json.body === "object" && json.body !== null ? (json.body as { action?: unknown }).action : undefined;
       if (typeof action !== "string" || !AVAILABLE_ACTIONS.has(action)) {
-        return invalid({ action: "Choose an action. This release supports submit." });
+        return invalid({ action: "This action is not available yet." });
       }
       return Response.json(await submitRequest(caller, requestId, deps.repo, deps.today()));
     });
