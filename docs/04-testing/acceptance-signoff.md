@@ -62,13 +62,13 @@ Accepted: 3 of 14 (notice periods, the venue clash with the gap, seats). Not acc
 | Field refusals next to each field (REQ-026) | The rules are built and tested, but I showed only two of the five refusals and there is no form to show them next to their fields | #77 (major) | Show all five in the next session, on the form |
 | The full state sequence (REQ-003, REQ-006, REQ-007) | Built, but shown only in parts; the client did not see one request go through every state | #78 (major) | Show it end to end on the deployed application |
 | Another department's request not in the approver's list (REQ-006) | No waiting list | #57 (major) | Next sprint, after sign-in |
-| Security sends back; the organiser edits and resubmits (REQ-028, REQ-011) | Only the department can send back; editing is not built | stories #14 (REQ-011) and #15 (REQ-012) | Next sprint |
-| Changes after approval (REQ-012) | Not built | story #15 | Next sprint, with CR-001's C1 (#47) |
-| Cancelling and late cancellation (REQ-014) | Not built | story #17 | Next sprint, with CR-001's C2 (#47) |
-| Clearance conditions (REQ-008) | Not built | story #11 | Next sprint |
-| Weekly calendar (REQ-015) | Not built | story #18 | Next sprint |
+| Security sends back; the organiser edits and resubmits (REQ-028, REQ-011) | Only the department can send back; editing is not built | #88 (major); stories #14, #15 | Next sprint |
+| Changes after approval (REQ-012) | Not built | #89 (major); story #15 | Next sprint, with CR-001's C1 (#47) |
+| Cancelling and late cancellation (REQ-014) | Not built | #90 (major); story #17 | Next sprint, with CR-001's C2 (#47) |
+| Clearance conditions (REQ-008) | Not built | #87 (major); story #11 | Next sprint |
+| Weekly calendar (REQ-015) | Not built | #91 (major); story #18 | Next sprint |
 | Grouped waiting list (REQ-016) | Not built | #57, story #19 | Next sprint |
-| 30-day feed (REQ-017) | Not built | story #20 | Next sprint |
+| 30-day feed (REQ-017) | Not built | #92 (major); story #20 | Next sprint |
 
 The client also said she does not remember agreeing that sign-in would move out of sprint 2. It is recorded in `CR-001-impact.md`; I will show her that record before the next session rather than assume she remembers it.
 

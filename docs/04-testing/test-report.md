@@ -7,7 +7,7 @@ Purpose: the honest result of testing the release candidate: what passed, what f
 Tested: main at `3a5b4d2` (after the fixes made during testing), 17 Dec 2026, and this pull request's head, which adds only documents and the coverage summary.
 
 - Automated: 197 unit and integration tests passed and 1 was skipped by design; 22 end-to-end tests passed (11 tests on desktop and on mobile). No test fails.
-- Defects: 13 logged as issues. 6 fixed and closed (#52, #53, #54, #55, #56, #69). Open: 1 critical (#51, sign-in), 4 major (#57, #58, #77, #78), 2 minor (#70, #71), all deferred with a reason. (The first version of this report said 12 when there were 11; corrected, and #77 and #78 were logged from the acceptance session afterwards.)
+- Defects: 19 logged as issues. 6 fixed and closed (#52, #53, #54, #55, #56, #69). Open: 1 critical (#51, sign-in), 10 major (#57, #58, #77, #78, #87 to #92), 2 minor (#70, #71), all deferred with a reason. Every acceptance test the client did not accept now has a defect. (The first version of this report said 12 when there were 11; corrected, and #77 and #78 were logged from the acceptance session afterwards.)
 - Recommendation: **do not release** until sign-in (#51) is built. The rules are well tested, but no user can use the system: the client accepted 3 of her 14 acceptance tests.
 
 ## Results by level
@@ -60,6 +60,12 @@ Coverage shows code that ran, not code that was checked. What I rely on more is 
 | #71 | Refused requests are not logged | Minor | Open, deferred | Needs a signed-in caller's ID to be useful (#51). Next sprint. |
 | #77 | Field errors cannot be shown next to their fields: no request form (acceptance test 2) | Major | Open, deferred | The form is the first screen after sign-in (#51). Next sprint. |
 | #78 | No screen shows a request's states as it moves (acceptance test 3) | Major | Open, deferred | A request detail screen after the form. Next sprint. |
+| #87 | Security cannot add conditions when clearing (REQ-008, acceptance test 11) | Major | Open, deferred | Not built; next sprint after sign-in. |
+| #88 | Security cannot send back; a sent-back request cannot be edited (REQ-028, REQ-011, test 8) | Major | Open, deferred | Not built; next sprint. |
+| #89 | An approved request cannot be changed (REQ-012, test 9) | Major | Open, deferred | Not built; next sprint with #47. |
+| #90 | An organiser cannot cancel a request (REQ-014, test 10) | Major | Open, deferred | Not built; next sprint. |
+| #91 | There is no calendar of approved events (REQ-015, test 12) | Major | Open, deferred | Not built; next sprint. |
+| #92 | The website cannot fetch the next 30 days of events (REQ-017, test 14) | Major | Open, deferred | Not built; it needs no sign-in, so it can come first. |
 
 Every closed defect's issue names its fixing pull request and the regression test that guards it.
 
