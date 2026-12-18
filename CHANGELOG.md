@@ -11,6 +11,7 @@ under a new version heading with the date.
 
 ### Added
 
+- A deploy workflow that runs only after CI passes on main: it migrates first (a failed migration stops the deploy), prints the applied migrations, deploys with the commit recorded and checks that `/health` reports it (INC-001).
 - Test plan (50 cases traced to requirements), test report, security checklist, acceptance sign-off, accessibility and performance report with Lighthouse reports, and the coverage summary (G5, #73).
 - Project created from the Srileo internship Full-Stack template: Next.js application with a
   `/health` endpoint, unit, integration and end-to-end test setup, pipeline and document stubs.
