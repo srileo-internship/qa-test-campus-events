@@ -7,7 +7,7 @@ Purpose: the honest result of testing the release candidate: what passed, what f
 Tested: main at `3a5b4d2` (after the fixes made during testing), 17 Dec 2026, and this pull request's head, which adds only documents and the coverage summary.
 
 - Automated: 197 unit and integration tests passed and 1 was skipped by design; 22 end-to-end tests passed (11 tests on desktop and on mobile). No test fails.
-- Defects: 12 logged. 6 fixed and closed (#52, #53, #54, #55, #56, #69). Open: 1 critical (#51, sign-in), 2 major (#57, #58), 2 minor (#70, #71), all deferred with a reason.
+- Defects: 13 logged as issues. 6 fixed and closed (#52, #53, #54, #55, #56, #69). Open: 1 critical (#51, sign-in), 4 major (#57, #58, #77, #78), 2 minor (#70, #71), all deferred with a reason. (The first version of this report said 12 when there were 11; corrected, and #77 and #78 were logged from the acceptance session afterwards.)
 - Recommendation: **do not release** until sign-in (#51) is built. The rules are well tested, but no user can use the system: the client accepted 3 of her 14 acceptance tests.
 
 ## Results by level
@@ -58,6 +58,10 @@ Coverage shows code that ran, not code that was checked. What I rely on more is 
 | #69 | The favicon was missing, which logged a browser error | Minor | Fixed (#72) | |
 | #70 | The application connects to the database as the table owner | Minor | Open, deferred | Fixed at deployment (G6) with a separate migration owner and a restricted application role. |
 | #71 | Refused requests are not logged | Minor | Open, deferred | Needs a signed-in caller's ID to be useful (#51). Next sprint. |
+| #77 | Field errors cannot be shown next to their fields: no request form (acceptance test 2) | Major | Open, deferred | The form is the first screen after sign-in (#51). Next sprint. |
+| #78 | No screen shows a request's states as it moves (acceptance test 3) | Major | Open, deferred | A request detail screen after the form. Next sprint. |
+
+Every closed defect's issue names its fixing pull request and the regression test that guards it.
 
 Every fixed defect has a test that failed before the fix or would fail if it came back (named in its pull request). One more mistake was found in my own process, not in the product: a `node_modules` link committed with #63, removed in #68, with the ignore pattern corrected.
 
@@ -70,6 +74,14 @@ Defects found late: #52 and #53 were in the code since sprint 1 and were found o
 - **Requirements tested only at the API**, not through a browser: drafts, submission, approval, clearance, sending back and the series.
 - **Failure paths not tested:** a database connection lost in the middle of a transaction; I rely on PostgreSQL rolling back, which `saves nothing when a kept week is taken` shows for the clash case only.
 - **Not tested:** load (QR-001's 2-second target at the client's load), a screen reader, browsers other than Chromium, and the live environment (deployment is G6).
+
+## Gaps ranked by risk
+
+1. **Access control in real sessions (#51).** Highest: likely to go wrong when sign-in lands, and a mistake shows one club another club's requests. First thing to automate: a signed-in end-to-end run per role.
+2. **The request form and the waiting lists (#57, #77, #78).** Every acceptance test the client refused depends on them.
+3. **Edits after approval and cancellation (REQ-012, REQ-014).** They touch the venue hold; a bug there double-books a hall.
+4. **The database role and logging of refusals (#70, #71).** Less likely to cause harm, but needed before going live.
+5. **Load for QR-001 and a screen reader run.** Needed before the fest, not before the first users.
 
 ## Recommendation
 

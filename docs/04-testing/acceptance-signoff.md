@@ -59,8 +59,8 @@ Accepted: 3 of 14 (notice periods, the venue clash with the gap, seats). Not acc
 | Test (requirement) | What is wrong | Issue | Plan |
 | ------------------ | ------------- | ----- | ---- |
 | Sign in by role (REQ-001) | Not built | #51 (critical) | First story of the next sprint; blocks release |
-| Field refusals next to each field (REQ-026) | The rules are built and tested, but I showed only two of the five refusals and there is no form to show them next to their fields | none: a gap in my demonstration, not a defect | Show all five in the next session, on the form |
-| The full state sequence (REQ-003, REQ-006, REQ-007) | Built, but shown only in parts; the client did not see one request go through every state | none: a gap in my demonstration | Show it end to end on the deployed application |
+| Field refusals next to each field (REQ-026) | The rules are built and tested, but I showed only two of the five refusals and there is no form to show them next to their fields | #77 (major) | Show all five in the next session, on the form |
+| The full state sequence (REQ-003, REQ-006, REQ-007) | Built, but shown only in parts; the client did not see one request go through every state | #78 (major) | Show it end to end on the deployed application |
 | Another department's request not in the approver's list (REQ-006) | No waiting list | #57 (major) | Next sprint, after sign-in |
 | Security sends back; the organiser edits and resubmits (REQ-028, REQ-011) | Only the department can send back; editing is not built | stories #14 (REQ-011) and #15 (REQ-012) | Next sprint |
 | Changes after approval (REQ-012) | Not built | story #15 | Next sprint, with CR-001's C1 (#47) |
