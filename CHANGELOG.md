@@ -9,6 +9,8 @@ under a new version heading with the date.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
 ### Added
 
 - A deploy workflow that runs only after CI passes on main: it migrates first (a failed migration stops the deploy), prints the applied migrations, deploys with the commit recorded and checks that `/health` reports it (INC-001).
