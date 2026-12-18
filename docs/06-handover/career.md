@@ -1,27 +1,28 @@
 # Career
 
-Purpose: résumé lines and a profile summary drawn from this project, each backed by evidence in the repository. Reviewed at gate G7.
+Purpose: what this project proves about me, each claim with its evidence. Reviewed at gate G7.
 
 ## Profile summary
 
-_Three or four sentences for a LinkedIn or résumé profile: who you are, what you built in this project, the engineering practices you used, and the kind of role you want. No claim the repository cannot support._
+Junior full-stack engineer who designs from requirements to a tested release: I interviewed a client, wrote the specification, put the critical rule where it cannot be bypassed, tested it under concurrency, and ran a release and an incident review. TypeScript, Next.js, PostgreSQL.
 
 ## Résumé lines
 
-_Four to six lines, each starting with a strong verb, naming what you did, how and the measurable result, and ending with a link to the evidence (a pull request, a document, a test report). For example: "Designed a PostgreSQL schema of five related tables with migrations and seed data (link)". Every line is checked against the repository._
+- Enforced "no double booking" with a PostgreSQL exclusion constraint on a time range including a 30-minute gap, so two simultaneous submissions produce exactly one booking. Evidence: `db/migrations/002_venue_slot.sql`, ADR-0004, test "lets exactly one of two clubs win when both submit the same slot at once (R-02)" in `tests/integration/venue-hold.test.ts`.
+- Wrote 198 unit and integration tests and 22 end-to-end runs, at 97% line coverage, testing each rule at both sides of its boundary. Evidence: `docs/04-testing/test-report.md`, `docs/04-testing/coverage/coverage-summary.json`.
+- Analysed a mid-project change request, agreed its impact with the client, and delivered its first slice. Evidence: `docs/03-implementation/change-requests/CR-001-impact.md`, #42, #49, pull request #48.
+- Built a deploy pipeline that migrates before traffic switches and verifies the deployed commit, after a blameless incident review found production on an old build. Evidence: `.github/workflows/deploy.yml` (#76), `docs/05-operations/postmortem-INC-001.md`.
+- Found and fixed 6 defects during testing, each with a regression test, and logged the rest with reasons. Evidence: issues labelled `defect`, pull requests #59, #60, #63, #72.
 
 ## Skills demonstrated
 
-_A table of skills and the evidence for each: a file, a pull request, a pipeline run._
-
-| Skill | Evidence |
-| ----- | -------- |
-|       |          |
+Requirements and acceptance criteria (srs.md); relational design with constraints (data-model.md, migrations); API design with OpenAPI (openapi.yaml); testing at three levels (tests/); CI/CD and Docker (workflows, Dockerfile); incident response (postmortem-INC-001.md); working from code review (sprint reviews).
 
 ## Interview stories
 
-_Two or three short stories in situation, task, action, result form: a hard bug, a design trade-off, a change request. These prepare you for the mock interview._
+- **Something went wrong:** INC-001. Two clubs held the same hall; production was behind main and a migration had never run. I kept both bookings until the client decided, found the cause with three queries, and made migrating part of every deploy.
+- **A mistake of mine:** I rewrote the client's agreed change-request record without asking (#48). The reviewer caught it; I restored it and wrote my change as a proposal next to it.
 
 ## Next steps
 
-_What you will learn or build next, and why, based on what this project showed you._
+Build sign-in and the first screens on this project; learn authentication and session security properly (OWASP ASVS chapter 3); practise estimating with review time included.

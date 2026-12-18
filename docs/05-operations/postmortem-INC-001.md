@@ -42,8 +42,8 @@ Two clubs, one hall, one Saturday. One club moved to another hall at the same ti
 | - | ------ | ----- | --- | ----- |
 | A1 | Deploy only from CI on main, run migrations before the new version takes traffic, fail the deploy on a migration error and print the applied list | Developer | Done 18 Dec | #75 (merged in #76) |
 | A2 | After every deploy, fail if `/health` does not report the deployed commit | Developer | Done 18 Dec | #75 (the last step of `deploy.yml`) |
-| A3 | Run the simultaneous-submission test (one winner) against the deployed build, not only the test database | Developer | Before the first real release | #81 |
-| A4 | Nightly `pg_dump` of production to the college's storage, and a migration-state check for every environment | Developer | Before real data goes in | #82 |
+| A3 | Run the simultaneous-submission test (one winner) against the deployed build, not only the test database | Developer | 15 Jan 2027 | #81 |
+| A4 | Nightly `pg_dump` of production to the college's storage, and a migration-state check for every environment | Developer | 15 Jan 2027 | #82 |
 | A5 | Runbook entry for this failure: symptom, confirmation query, fix | Developer | Done 18 Dec | runbook.md, Common failures |
 
 ## What went well

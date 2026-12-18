@@ -38,6 +38,18 @@ Deployment secrets, used only by `deploy.yml` and kept in GitHub Actions secrets
 - Settings: the repository's administrators (the developer and the program's organisation) can change secrets and the `production` environment. The hosting and database accounts are to be created under the college IT office's address, not a personal one, so they can be handed over with the system.
 - Handover: transfer the Vercel project and Neon project to the college's account, rotate every secret, and remove the developer's access (handover.md).
 
+## Rotate a secret
+
+For `AUTH_SECRET` (the same steps for any secret):
+
+1. Generate a new value where it will be used: `openssl rand -base64 32`. Do not save it in a file or a message.
+2. Paste it into the host's settings for Production only (Vercel: Project → Settings → Environment Variables), replacing the old value.
+3. Redeploy from the Deploy workflow (re-run it on main's last commit) so the new value is read.
+4. Check `/health` reports the commit and that signing in works. Rotating `AUTH_SECRET` signs everyone out: do it at a quiet time and tell the events office first.
+5. If the old value leaked, treat every session as compromised and rotate at once, whatever the time.
+
+For `PRODUCTION_DATABASE_URL`: change the database user's password in Neon first, then update the GitHub secret and the host's `DATABASE_URL`, then redeploy.
+
 ## Data and backups
 
 Production data will live only in Neon. Neon's own restore window on the free plan is to be confirmed when the account is created; independent of it, a nightly `pg_dump` from a scheduled workflow to the college's storage is planned before real data goes in (action A4 in postmortem-INC-001.md). Restore: create an empty database, `psql < dump.sql`, run `npm run db:migrate`, point `DATABASE_URL` at it. Test data never reaches production: tests create their own synthetic clubs and users with random suffixes, and only the pipeline's throwaway database receives them.

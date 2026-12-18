@@ -9,6 +9,10 @@ under a new version heading with the date.
 
 ## [Unreleased]
 
+### Added
+
+- Portfolio README, handover, retrospective, demo script and career documents; PORT in .env.example and how to rotate a secret (#85).
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
