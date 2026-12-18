@@ -36,8 +36,17 @@ export async function migrate(pool) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-  migrate(pool).then(() => pool.end()).then(() => console.log("Migrations applied."), (error) => {
-    console.error(error.message);
-    process.exit(1);
-  });
+  // Print what is applied, so the deploy log shows the schema the release runs on (INC-001).
+  migrate(pool)
+    .then(() => pool.query("select name, applied_at from schema_migrations order by name"))
+    .then(async ({ rows }) => {
+      for (const row of rows) console.log(`applied ${row.name} at ${row.applied_at.toISOString()}`);
+      console.log(`Migrations applied: ${rows.length}.`);
+      await pool.end();
+    })
+    .catch(async (error) => {
+      console.error(`Migration failed: ${error.message}`);
+      await pool.end().catch(() => {});
+      process.exit(1);
+    });
 }

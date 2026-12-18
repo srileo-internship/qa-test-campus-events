@@ -1,0 +1,85 @@
+# Deploys main to production only after the CI workflow passed on that commit (INT-703).
+# Order: migrate the database first (a failed migration stops the deploy), print the applied
+# migrations, then build and deploy with the commit recorded for /health, then check /health.
+# Secrets (repository Settings → Secrets and variables → Actions): VERCEL_TOKEN, VERCEL_ORG_ID,
+# VERCEL_PROJECT_ID, PRODUCTION_DATABASE_URL. Without them the job stops with a notice and
+# deploys nothing. See docs/05-operations/runbook.md.
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Migrate and deploy to production
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Stop if production is not configured
+        id: configured
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$DATABASE_URL" ]; then
+            echo "::notice::Production secrets are not set; nothing was deployed (runbook: Deploy)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the commit that passed CI
+        if: steps.configured.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Node.js from .nvmrc
+        if: steps.configured.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.configured.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Migrate the database before the new version takes traffic
+        if: steps.configured.outputs.ready == 'true'
+        run: npm run db:migrate
+
+      - name: Build and deploy with the commit recorded
+        if: steps.configured.outputs.ready == 'true'
+        run: |
+          npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx vercel build --prod --token="$VERCEL_TOKEN" --build-env COMMIT_SHA="$COMMIT_SHA"
+          url=$(npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed to $url"
+
+      - name: Check that /health reports this commit
+        if: steps.configured.outputs.ready == 'true'
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            commit=$(curl -fsS "${{ vars.PRODUCTION_URL }}/health" | node -e "process.stdin.on('data', d => console.log(JSON.parse(d).commit))" || true)
+            [ "$commit" = "$COMMIT_SHA" ] && echo "Live /health reports $commit" && exit 0
+            sleep 10
+          done
+          echo "::error::Live /health reports '$commit', expected $COMMIT_SHA"
+          exit 1
